@@ -17,6 +17,19 @@ The page streams the ZIP to disk and generates the VFS index from the actual fil
 
 The file manifest was validated against the Spanish TU5 test setup. Other disc or language revisions need their own file manifest and compatible executable. This version assembles the selected build kit and validates file names and formats. Browser-side translation and compilation of game shaders are not implemented.
 
+## Test automatic runtime downloads
+
+From the installer checkout, stage a new preview directory and serve it over loopback.
+
+```powershell
+python test/stage-release.py <build-folder> ../installer-preview --version tu5-pgo-pilot
+python -m http.server 8137 --bind 127.0.0.1 --directory ../installer-preview
+```
+
+Serve a staging copy of the site with `release/manifest.json` and the release files under `release/<version>/`. The manifest contains `format: 1`, `target: "425307E0-4AC955AA-TU5"`, `version` and a `files` array with `name`, `size` in bytes and lowercase `sha256` for each file. Include `fnv.nro` and `fnv.toml`. You may include `pipeline_list.bin` from the same build.
+
+In this mode the page downloads and verifies the runtime files and asks the player for the locally prepared shader library and optional cache pair. A site without a manifest uses the build-folder picker. Keep locally generated game shader files outside the published site.
+
 ## Credits
 
 - FNV-NX port and maintenance by Cyphernoodle. [Port repository](https://github.com/CypherNoodle/FNV-NX)

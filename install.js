@@ -91,7 +91,10 @@ export async function makePlan({ game, update, port, dlc = [], manifest }) {
   }
   await checkHash(required(disc, 'default.xex', 'Game'), xexHash, 128 * 1024 ** 2);
   const patch = pathMap(update);
-  const runtime = pathMap(port);
+  for (const [name, hash] of Object.entries(updateHashes)) {
+    await checkHash(required(patch, name, 'TU5'), hash, 16 * 1024 ** 2);
+  }
+  const runtime = pathMap(typeof port === 'function' ? await port() : port);
   for (const name of requiredPort) required(runtime, name, 'Port folder');
   const nro = await runtime.get('fnv.nro').read(16, 4);
   const glsl = await runtime.get('deko3d_glsl.bin').read(0, 8);
@@ -115,9 +118,8 @@ export async function makePlan({ game, update, port, dlc = [], manifest }) {
   const entries = [];
   const vfs = new VfsIndex();
   const add = (path, file) => entries.push({ ...file, path: `${root}/${path}` });
-  for (const [name, hash] of Object.entries(updateHashes)) {
-    const file = required(patch, name, 'TU5');
-    await checkHash(file, hash, 16 * 1024 ** 2);
+  for (const name of Object.keys(updateHashes)) {
+    const file = patch.get(name.toLowerCase());
     add(name === 'default.xexp' ? `game_root/${name}` : `update/${name}`, file);
     if (name === 'default.xexp') vfs.add(name, file.size);
   }

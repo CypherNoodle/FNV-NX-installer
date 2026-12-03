@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { open, readFile, readdir, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { discFiles, makePlan, packageSize, titleUpdateFiles, writePackage } from '../install.js';
+import { loadRelease, releaseFiles, shaderFiles } from '../release.js';
 
 async function localFile(full, path = basename(full)) {
   const { size } = await stat(full);
@@ -27,11 +28,22 @@ async function directory(root, relative = '') {
   return files;
 }
 
-const [source, tu, build, dlcs, output] = process.argv.slice(2);
-if (!build) throw new Error('Usage: node test/verify-local.mjs <disc-folder-or-iso> <tu-folder-or-stfs> <build-folder> [dlc-folder] [output-zip]');
+const releaseArg = process.argv.slice(2).find(arg => arg.startsWith('--release='));
+const [source, tu, build, dlcs, output] = process.argv.slice(2).filter(arg => !arg.startsWith('--release='));
+if (!build) throw new Error('Usage: node test/verify-local.mjs <disc-folder-or-iso> <tu-folder-or-stfs> <build-or-shaders-folder> [dlc-folder] [output-zip] [--release=<base-url>]');
 const game = (await stat(source)).isDirectory() ? await directory(source) : await discFiles(await localFile(source));
 const update = (await stat(tu)).isDirectory() ? await directory(tu) : await titleUpdateFiles(await localFile(tu));
-const port = await directory(build);
+let port = await directory(build);
+if (releaseArg) {
+  const url = new URL(releaseArg.slice('--release='.length));
+  const fetchFile = (path, options) => fetch(new URL(path, url), options);
+  const release = await loadRelease(fetchFile);
+  assert(release);
+  const runtime = await releaseFiles(release, fetchFile);
+  assert.equal(runtime.filter(file => file.path === 'fnv.nro').length, 1);
+  await assert.rejects(() => releaseFiles(release, () => new Response(new Uint8Array([1]))), /failed verification/);
+  port = [...port.filter(file => shaderFiles.includes(file.path.toLowerCase())), ...runtime];
+}
 const manifest = JSON.parse(await readFile(new URL('../game-files.json', import.meta.url), 'utf8'));
 const dlc = dlcs ? await directory(dlcs) : [];
 const entries = await makePlan({ game, update, port, dlc, manifest });
@@ -43,7 +55,8 @@ assert.equal(paths.filter(path => path.startsWith('switch/fnv-nx/dlc/')).length,
 assert(paths.includes('switch/fnv-nx/cache/vfs_index_game_root.bin'));
 await assert.rejects(() => makePlan({ game: game.filter(file => file.path !== 'default.xex'), update, port, dlc, manifest }), /default\.xex/i);
 await assert.rejects(() => makePlan({ game, update, port: port.filter(file => file.path !== 'fnv.nro'), dlc, manifest }), /fnv\.nro/i);
-await assert.rejects(() => makePlan({ game, update: [], port, dlc, manifest }), /default\.xexp/i);
+const unexpectedDownload = async () => { throw new Error('Runtime downloaded before verifying TU5'); };
+await assert.rejects(() => makePlan({ game, update: [], port: unexpectedDownload, dlc, manifest }), /default\.xexp/i);
 console.log(`${paths.length} validated entries. Expected ZIP size ${packageSize(entries)} bytes.`);
 if (output) {
   const destination = await open(output, 'wx');

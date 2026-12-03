@@ -1,10 +1,12 @@
 import { blobFile, directoryFiles, discFiles, makePlan, packageSize, titleUpdateFiles, writePackage } from './install.js';
+import { loadRelease, releaseFiles, shaderFiles } from './release.js';
 
 const el = (id) => document.getElementById(id);
 const selected = {};
+let release;
 for (const [id, group, folder] of [
   ['iso', 'game', false], ['game', 'game', true], ['tu', 'update', false], ['update', 'update', true],
-  ['port', 'port', true], ['dlc', 'dlc', false],
+  ['port', 'port', true], ['shaders', 'port', false], ['dlc', 'dlc', false],
 ]) {
   el(id).addEventListener('change', (event) => {
     const files = Array.from(event.target.files);
@@ -30,9 +32,22 @@ function error(message) {
   el('error').hidden = false;
 }
 
+loadRelease().then(current => {
+  if (!current) return;
+  release = current;
+  el('port').closest('label').hidden = true;
+  el('shader-pick').hidden = false;
+  if (selected.port?.id === 'port') delete selected.port;
+  el('port-instructions').textContent = `FNV-NX ${release.version} will be downloaded automatically. Select the locally prepared deko3d GLSL library and, optionally, its DKSH cache and index.`;
+  el('port-selection').textContent = 'No shader files selected';
+}).catch(failure => error(failure.message));
+
 el('build').addEventListener('click', async () => {
   el('error').hidden = true;
-  const missing = ['game', 'update', 'port'].filter(group => !selected[group]);
+  const selection = { ...selected };
+  const currentRelease = release;
+  const missing = ['game', 'update', 'port'].filter(group => !selection[group])
+    .map(group => group === 'port' ? (currentRelease ? 'shader files' : 'build folder') : group);
   if (missing.length) return error(`Choose the ${missing.join(', ')} before creating the ZIP.`);
   if (!window.showSaveFilePicker) return error('Open this page in desktop Chrome or Edge over HTTPS or localhost.');
   const fieldsets = document.querySelectorAll('fieldset');
@@ -49,13 +64,21 @@ el('build').addEventListener('click', async () => {
     const manifestResponse = await fetch('game-files.json');
     if (!manifestResponse.ok) throw new Error('Could not load the game file manifest.');
     const manifest = await manifestResponse.json();
-    const game = selected.game.id === 'iso' ? await discFiles(blobFile(selected.game.files[0]))
-      : directoryFiles(selected.game.files);
-    const update = selected.update.id === 'tu' ? await titleUpdateFiles(blobFile(selected.update.files[0]))
-      : directoryFiles(selected.update.files);
+    const game = selection.game.id === 'iso' ? await discFiles(blobFile(selection.game.files[0]))
+      : directoryFiles(selection.game.files);
+    const update = selection.update.id === 'tu' ? await titleUpdateFiles(blobFile(selection.update.files[0]))
+      : directoryFiles(selection.update.files);
+    const port = currentRelease ? async () => {
+      const shaders = selection.port.files.map(file => blobFile(file));
+      if (shaders.some(file => !shaderFiles.includes(file.path.toLowerCase()))) {
+        throw new Error('Choose only the deko3d GLSL library, DKSH cache and cache index.');
+      }
+      el('status').textContent = `Downloading FNV-NX ${currentRelease.version}…`;
+      return [...await releaseFiles(currentRelease), ...shaders];
+    } : directoryFiles(selection.port.files);
     const entries = await makePlan({
-      manifest, game, update, port: directoryFiles(selected.port.files),
-      dlc: (selected.dlc?.files ?? []).map(file => blobFile(file)),
+      manifest, game, update, port,
+      dlc: (selection.dlc?.files ?? []).map(file => blobFile(file)),
     });
     stream = await handle.createWritable();
     el('progress').value = 0;

@@ -35,8 +35,9 @@
         <output id="update-selection">No update selected</output>
       </fieldset>
       <fieldset><legend>FNV-NX build</legend>
-        <p>Select the build folder containing <code>fnv.nro</code>, <code>fnv.toml</code> and <code>deko3d_glsl.bin</code>. Include the matching DKSH cache and index when available.</p>
+        <p id="port-instructions">Select the build folder containing <code>fnv.nro</code>, <code>fnv.toml</code> and <code>deko3d_glsl.bin</code>. Include the matching DKSH cache and index when available.</p>
         <label class="pick">Choose build folder<input id="port" type="file" webkitdirectory multiple></label>
+        <label id="shader-pick" class="pick" hidden>Choose shader files<input id="shaders" type="file" multiple></label>
         <output id="port-selection">No build selected</output>
       </fieldset>
       <fieldset><legend>DLC <span>Optional</span></legend>
