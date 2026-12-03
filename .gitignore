@@ -1,0 +1,10 @@
+*.iso
+*.zip
+*.nro
+*.bin
+*.bin.idx
+*.xex
+*.xexp
+*.bsa
+*.esm
+local/

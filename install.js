@@ -1,0 +1,173 @@
+import { listXiso } from './lib/xiso.js';
+import { readStfs } from './lib/stfs.js';
+import { VfsIndex } from './lib/vfs_index.js';
+import { ZipWriter, zipSize } from './lib/zip.js';
+
+const titleId = 0x425307e0;
+const root = 'switch/fnv-nx';
+const gib = 1024 ** 3;
+const xexHash = '4bda9f98ec3c46865f78aa678016e2678bd66625f6737d41cdd17f3bab0b40ac';
+const updateHashes = {
+  'default.xexp': '0173f1e8045e546035ecd968263231d9baaf73194c4c12f18ba58303571f8c7f',
+  'Update.bsa': '520881b798a37b31505a2af751f0739b3f3ff8d729621360b71b9d2ef88df5a7',
+  'Update.esm': '4d18888578680196864df2552a008e0bd87ef29df570fabe6dc1186d13e6b1c5',
+};
+const requiredPort = ['fnv.nro', 'fnv.toml', 'deko3d_glsl.bin'];
+const knownPort = [...requiredPort, 'deko3d_shaders.bin', 'deko3d_shaders.bin.idx', 'pipeline_list.bin'];
+const ascii = (bytes) => String.fromCharCode(...bytes);
+
+export function blobFile(blob, path = blob.name) {
+  return { path, size: blob.size, read: async (offset, size) =>
+    new Uint8Array(await blob.slice(offset, offset + size).arrayBuffer()) };
+}
+
+export function directoryFiles(list) {
+  return Array.from(list, (file) => blobFile(file, file.webkitRelativePath.split('/').slice(1).join('/')));
+}
+
+function pathMap(files) {
+  const map = new Map();
+  for (const file of files) {
+    if (file.path.split('/').some(part => !part || /^[.]{1,2}$/.test(part) ||
+        /[\\:<>|"*?\u0000-\u001f]/.test(part) || /[ .]$/.test(part))) {
+      throw new Error(`Invalid SD path: ${file.path}`);
+    }
+    const key = file.path.toLowerCase();
+    if (map.has(key)) throw new Error(`Duplicate path: ${file.path}`);
+    map.set(key, file);
+  }
+  for (const path of map.keys()) {
+    const parts = path.split('/');
+    while (parts.length > 1) {
+      parts.pop();
+      if (map.has(parts.join('/'))) throw new Error(`A file blocks the folder for ${path}`);
+    }
+  }
+  return map;
+}
+
+function required(map, name, source) {
+  const file = map.get(name.toLowerCase());
+  if (!file?.size) throw new Error(`${source} is missing ${name} or the file is empty.`);
+  return file;
+}
+
+async function checkHash(file, want, maximum) {
+  if (file.size > maximum) throw new Error(`Unexpected size for ${file.path}.`);
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await file.read(0, file.size)));
+  if (Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('') !== want) {
+    throw new Error(`${file.path} does not match the supported Xbox 360 build.`);
+  }
+}
+
+export async function discFiles(image) {
+  const files = await listXiso(image.read, image.size);
+  if (!files) throw new Error('Choose an Xbox 360 disc image or the extracted disc folder.');
+  return files.map(file => ({ ...file, read: (at, count) => image.read(file.offset + at, count) }));
+}
+
+export async function titleUpdateFiles(update) {
+  const pkg = await readStfs(update.read, update.size);
+  if (pkg.titleId !== titleId || pkg.contentType !== 0x000b0000) {
+    throw new Error('Choose the Xbox 360 title update for Fallout: New Vegas.');
+  }
+  return pkg.files.filter(file => file.path.toLowerCase() in updateNames)
+    .map(file => {
+      let bytes;
+      return { ...file, read: async (at, count) => {
+        bytes ??= await file.read();
+        return bytes.subarray(at, at + count);
+      } };
+    });
+}
+
+const updateNames = Object.fromEntries(Object.keys(updateHashes).map(name => [name.toLowerCase(), name]));
+
+export async function makePlan({ game, update, port, dlc = [], manifest }) {
+  const disc = pathMap(game);
+  const missing = Object.entries(manifest).filter(([name, size]) => disc.get(name.toLowerCase())?.size !== size);
+  if (missing.length) {
+    throw new Error(`Game files missing or a different size (${missing.length}): ${missing.slice(0, 8).map(([name]) => name).join(', ')}.`);
+  }
+  await checkHash(required(disc, 'default.xex', 'Game'), xexHash, 128 * 1024 ** 2);
+  const patch = pathMap(update);
+  const runtime = pathMap(port);
+  for (const name of requiredPort) required(runtime, name, 'Port folder');
+  const nro = await runtime.get('fnv.nro').read(16, 4);
+  const glsl = await runtime.get('deko3d_glsl.bin').read(0, 8);
+  if (ascii(nro) !== 'NRO0' || ascii(glsl.subarray(0, 4)) !== 'BDKG' || glsl[4] !== 1) {
+    throw new Error('Use the current FNV-NX Switch NRO and its version 1 deko3d shader library.');
+  }
+  const dksh = runtime.get('deko3d_shaders.bin');
+  const index = runtime.get('deko3d_shaders.bin.idx');
+  if (Boolean(dksh) !== Boolean(index)) throw new Error('Select the DKSH cache together with its matching index.');
+  if (dksh) {
+    const header = await dksh.read(0, 24);
+    const idx = await index.read(0, 80);
+    if (header.length !== 24 || idx.length !== 80 || ascii(header.subarray(0, 4)) !== 'BDKC' ||
+        ascii(idx.subarray(0, 4)) !== 'BDKI' || idx[4] !== 1 || header[4] !== 1 ||
+        !header.subarray(8).every((byte, i) => byte === idx[8 + i]) ||
+        new DataView(idx.buffer, idx.byteOffset).getBigUint64(24, true) !== BigInt(dksh.size)) {
+      throw new Error('The shader cache and index do not match. Select the pair from the same build.');
+    }
+  }
+
+  const entries = [];
+  const vfs = new VfsIndex();
+  const add = (path, file) => entries.push({ ...file, path: `${root}/${path}` });
+  for (const [name, hash] of Object.entries(updateHashes)) {
+    const file = required(patch, name, 'TU5');
+    await checkHash(file, hash, 16 * 1024 ** 2);
+    add(name === 'default.xexp' ? `game_root/${name}` : `update/${name}`, file);
+    if (name === 'default.xexp') vfs.add(name, file.size);
+  }
+  for (const name of Object.keys(manifest)) {
+    const file = disc.get(name.toLowerCase());
+    add(`game_root/${name}`, file);
+    vfs.add(name, file.size);
+  }
+  for (const name of knownPort) {
+    if (runtime.has(name) && (name !== 'pipeline_list.bin' || dksh)) add(name, runtime.get(name));
+  }
+  for (const file of pathMap(dlc).values()) {
+    const info = await file.read(0, 0x364);
+    const view = new DataView(info.buffer, info.byteOffset, info.byteLength);
+    if (info.length < 0x364 || !['LIVE', 'PIRS', 'CON '].includes(ascii(info.subarray(0, 4))) ||
+        view.getUint32(0x360) !== titleId || view.getUint32(0x344) !== 2 || file.path.includes('/')) {
+      throw new Error(`${file.path} is not a Fallout: New Vegas Xbox 360 DLC package.`);
+    }
+    add(`dlc/${file.path}`, file);
+  }
+  const bytes = vfs.bytes(`/${root}/game_root`);
+  add('cache/vfs_index_game_root.bin', { size: bytes.length, read: async (at, count) => bytes.subarray(at, at + count) });
+  pathMap(entries);
+  if (entries.some(file => file.size >= 4 * gib - 1)) throw new Error('One file exceeds the ZIP entry limit.');
+  return entries;
+}
+
+export function packageSize(entries) {
+  return zipSize(entries);
+}
+
+export async function writePackage(entries, sink, progress = () => {}) {
+  const writer = new ZipWriter(sink);
+  const total = packageSize(entries);
+  let last = 0;
+  for (const file of entries) {
+    const chunks = async function* () {
+      for (let at = 0; at < file.size; at += 8 * 1024 ** 2) {
+        const size = Math.min(8 * 1024 ** 2, file.size - at);
+        const bytes = await file.read(at, size);
+        if (bytes.length !== size) throw new Error(`Could not read ${file.path} at byte ${at}.`);
+        yield bytes;
+        if (performance.now() - last > 100) {
+          progress(writer.offset / total, file.path);
+          last = performance.now();
+        }
+      }
+    };
+    await writer.addFile(file.path, file.size, chunks());
+  }
+  await writer.finish();
+  progress(1, 'FNV-NX.zip');
+}

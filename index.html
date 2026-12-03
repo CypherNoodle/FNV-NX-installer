@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Prepare the FNV-NX Switch SD card package from your Xbox 360 game files.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>FNV-NX Web Installer</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header><a href="https://github.com/CypherNoodle/FNV-NX">FNV-NX / Switch port</a></header>
+  <main>
+    <section aria-labelledby="title">
+      <h1>Web installer</h1>
+      <p class="intro">Prepare an SD card package for Fallout: New Vegas on Nintendo Switch using your Xbox 360 game files. Your browser reads the files locally.</p>
+      <dl>
+        <div><dt>Title ID</dt><dd>425307E0</dd></div>
+        <div><dt>Media ID</dt><dd>4AC955AA</dd></div>
+        <div><dt>Title update</dt><dd>TU5 · 0.0.5.3</dd></div>
+      </dl>
+    </section>
+    <section class="steps" aria-label="Installation files">
+      <fieldset><legend>Xbox 360 game</legend>
+        <p>Select an ISO or the extracted folder containing <code>default.xex</code> and <code>Data/</code>.</p>
+        <div class="buttons"><label class="pick">Choose ISO<input id="iso" type="file" accept=".iso"></label>
+        <label class="pick">Choose folder<input id="game" type="file" webkitdirectory multiple></label></div>
+        <output id="game-selection">No game selected</output>
+      </fieldset>
+      <fieldset><legend>Title Update 5</legend>
+        <p>Select <code>tu00000003_00000000</code> or the folder containing the extracted update.</p>
+        <div class="buttons"><label class="pick">Choose TU package<input id="tu" type="file"></label>
+        <label class="pick">Choose extracted TU<input id="update" type="file" webkitdirectory multiple></label></div>
+        <output id="update-selection">No update selected</output>
+      </fieldset>
+      <fieldset><legend>FNV-NX build</legend>
+        <p>Select the build folder containing <code>fnv.nro</code>, <code>fnv.toml</code> and <code>deko3d_glsl.bin</code>. Include the matching DKSH cache and index when available.</p>
+        <label class="pick">Choose build folder<input id="port" type="file" webkitdirectory multiple></label>
+        <output id="port-selection">No build selected</output>
+      </fieldset>
+      <fieldset><legend>DLC <span>Optional</span></legend>
+        <p>Choose the Xbox 360 DLC packages you own. They are copied intact.</p>
+        <div class="buttons"><label class="pick">Choose DLC files<input id="dlc" type="file" multiple></label>
+        <button id="clear-dlc" type="button" hidden>Clear DLC</button></div>
+        <output id="dlc-selection">No DLC selected</output>
+      </fieldset>
+    </section>
+    <section class="finish" aria-label="Write SD package">
+      <button id="build" type="button" class="primary">Create SD card ZIP</button>
+      <progress id="progress" max="1" value="0" hidden aria-label="Archive progress"></progress>
+      <p id="status" role="status" aria-live="polite">Use desktop Chrome or Edge to save the ZIP directly to disk.</p>
+      <p id="error" role="alert" hidden></p>
+    </section>
+    <footer>FNV-NX by Cyphernoodle. Installer code adapted from <a href="https://github.com/ChanseyIsTheBest/renut_nx_ultimate_installer">ChanseyIsTheBest’s reNut installer</a>.</footer>
+  </main>
+</body>
+</html>
