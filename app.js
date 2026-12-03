@@ -36,8 +36,13 @@ loadRelease().then(current => {
   if (!current) return;
   release = current;
   el('port').closest('label').hidden = true;
-  el('shader-pick').hidden = false;
+  el('shader-pick').hidden = release.generateShaders === true;
   if (selected.port?.id === 'port') delete selected.port;
+  if (release.generateShaders) {
+    el('port-instructions').textContent = `FNV-NX ${release.version} will be downloaded. The browser will build the shader library and cache from the selected game.`;
+    el('port-selection').textContent = 'Automatic shader build';
+    return;
+  }
   el('port-instructions').textContent = `FNV-NX ${release.version} will be downloaded automatically. Select the locally prepared deko3d GLSL library and, optionally, its DKSH cache and index.`;
   el('port-selection').textContent = 'No shader files selected';
 }).catch(failure => error(failure.message));
@@ -46,7 +51,8 @@ el('build').addEventListener('click', async () => {
   el('error').hidden = true;
   const selection = { ...selected };
   const currentRelease = release;
-  const missing = ['game', 'update', 'port'].filter(group => !selection[group])
+  const required = currentRelease?.generateShaders ? ['game', 'update'] : ['game', 'update', 'port'];
+  const missing = required.filter(group => !selection[group])
     .map(group => group === 'port' ? (currentRelease ? 'shader files' : 'build folder') : group);
   if (missing.length) return error(`Choose the ${missing.join(', ')} before creating the ZIP.`);
   if (!window.showSaveFilePicker) return error('Open this page in desktop Chrome or Edge over HTTPS or localhost.');
@@ -69,6 +75,13 @@ el('build').addEventListener('click', async () => {
     const update = selection.update.id === 'tu' ? await titleUpdateFiles(blobFile(selection.update.files[0]))
       : directoryFiles(selection.update.files);
     const port = currentRelease ? async () => {
+      if (currentRelease.generateShaders) {
+        el('status').textContent = `Downloading FNV-NX ${currentRelease.version}…`;
+        const runtime = await releaseFiles(currentRelease);
+        const { generateShaderFiles } = await import('./shader-build.js');
+        const shaders = await generateShaderFiles(game, currentRelease.version, status => { el('status').textContent = status; });
+        return [...runtime, ...shaders];
+      }
       const shaders = selection.port.files.map(file => blobFile(file));
       if (shaders.some(file => !shaderFiles.includes(file.path.toLowerCase()))) {
         throw new Error('Choose only the deko3d GLSL library, DKSH cache and cache index.');

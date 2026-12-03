@@ -98,8 +98,8 @@ export async function makePlan({ game, update, port, dlc = [], manifest }) {
   for (const name of requiredPort) required(runtime, name, 'Port folder');
   const nro = await runtime.get('fnv.nro').read(16, 4);
   const glsl = await runtime.get('deko3d_glsl.bin').read(0, 8);
-  if (ascii(nro) !== 'NRO0' || ascii(glsl.subarray(0, 4)) !== 'BDKG' || glsl[4] !== 1) {
-    throw new Error('Use the current FNV-NX Switch NRO and its version 1 deko3d shader library.');
+  if (ascii(nro) !== 'NRO0' || ascii(glsl.subarray(0, 4)) !== 'BDKG' || ![1, 2].includes(glsl[4])) {
+    throw new Error('Use the current FNV-NX Switch NRO and its deko3d shader library.');
   }
   const dksh = runtime.get('deko3d_shaders.bin');
   const index = runtime.get('deko3d_shaders.bin.idx');

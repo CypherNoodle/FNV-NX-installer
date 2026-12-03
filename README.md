@@ -15,7 +15,7 @@ The page streams the ZIP to disk and generates the VFS index from the actual fil
 
 ## Coverage
 
-The file manifest was validated against the Spanish TU5 test setup. Other disc or language revisions need their own file manifest and compatible executable. This version assembles the selected build kit and validates file names and formats. Browser-side translation and compilation of game shaders are not implemented.
+The file manifest was validated against the Spanish TU5 test setup. Other disc or language revisions need their own file manifest and compatible executable. The public site uses the selected build kit. Browser-side shader generation is available in a local pilot described below.
 
 ## Test automatic runtime downloads
 
@@ -29,6 +29,14 @@ python -m http.server 8137 --bind 127.0.0.1 --directory ../installer-preview
 Serve a staging copy of the site with `release/manifest.json` and the release files under `release/<version>/`. The manifest contains `format: 1`, `target: "425307E0-4AC955AA-TU5"`, `version` and a `files` array with `name`, `size` in bytes and lowercase `sha256` for each file. Include `fnv.nro` and `fnv.toml`. You may include `pipeline_list.bin` from the same build.
 
 In this mode the page downloads and verifies the runtime files and asks the player for the locally prepared shader library and optional cache pair. A site without a manifest uses the build-folder picker. Keep locally generated game shader files outside the published site.
+
+## Test browser shader generation
+
+`test/stage-shader-pilot.py` extends the staged preview with the reNut WebAssembly tools, FNV-NX's matching translator and header, and a shader source manifest. Run it with `--help` for the staging arguments.
+
+The pilot verifies 614 shader containers from the player's `Data/Shaders/shaderpackage.sdp` and uses five local runtime capture fixtures. It translates and compiles the shaders in workers, builds the deko3d library and cache, and writes a matching cache index. The page needs only the game and TU5 selections when this mode is enabled. DLC remains optional.
+
+The pilot's runtime fixtures stay local. The distribution workflow needs a Switch build that includes the five runtime shaders before the installer can publish this mode. The current v1.0 draft contains the tested Switch runtime and instructions for using the existing shader kit.
 
 ## Credits
 

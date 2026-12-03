@@ -12,6 +12,7 @@ export async function loadRelease(fetchFile = fetch) {
   const release = await response.json();
   const files = release.files;
   if (release.format !== 1 || release.target !== '425307E0-4AC955AA-TU5' ||
+      (release.generateShaders !== undefined && typeof release.generateShaders !== 'boolean') ||
       typeof release.version !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(release.version) ||
       !Array.isArray(files) || new Set(files.map(file => file.name)).size !== files.length ||
       !requiredRuntime.every(name => files.some(file => file.name === name)) ||
