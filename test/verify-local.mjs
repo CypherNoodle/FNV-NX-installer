@@ -54,6 +54,30 @@ assert(paths.includes('switch/fnv-nx/update/Update.esm'));
 assert.equal(paths.filter(path => path.startsWith('switch/fnv-nx/dlc/')).length, dlc.length);
 assert(paths.includes('switch/fnv-nx/cache/vfs_index_game_root.bin'));
 await assert.rejects(() => makePlan({ game: game.filter(file => file.path !== 'default.xex'), update, port, dlc, manifest }), /default\.xex/i);
+const localizedNames = [
+  'Data/CreditsWacky.txt', 'Data/credits.txt', 'Data/final_master_xml.dat',
+  'Data/Fallout - Voices1.bsa', 'Data/FalloutNV.esm', 'Data/Video/FNVIntro.bik',
+];
+const gameByPath = new Map(game.map(file => [file.path.toLowerCase(), file]));
+const differentLocaleSizes = { ...manifest };
+for (const name of localizedNames) differentLocaleSizes[name] = gameByPath.get(name.toLowerCase()).size + 1;
+const localizedPlan = await makePlan({ game, update, port, dlc, manifest: differentLocaleSizes });
+for (const name of localizedNames) {
+  const entry = localizedPlan.find(file => file.path.toLowerCase() === `switch/fnv-nx/game_root/${name.toLowerCase()}`);
+  assert.equal(entry?.size, gameByPath.get(name.toLowerCase()).size, name);
+}
+const intro = gameByPath.get('data/video/fnvintro.bik');
+const damagedIntro = { ...intro, size: intro.size - 1 };
+await assert.rejects(() => makePlan({
+  game: game.map(file => file === intro ? damagedIntro : file), update, port, manifest,
+}), /FNVIntro\.bik \(unrecognized or truncated file\)/);
+await assert.rejects(() => makePlan({
+  game: game.filter(file => file !== intro), update, port, manifest,
+}), /missing or empty.*FNVIntro\.bik/);
+const sound = 'Data/Fallout - Sound.bsa';
+await assert.rejects(() => makePlan({
+  game, update, port, manifest: { ...manifest, [sound]: gameByPath.get(sound.toLowerCase()).size + 1 },
+}), /Fallout - Sound\.bsa \(found \d+ bytes, expected \d+\)/);
 await assert.rejects(() => makePlan({ game, update, port: port.filter(file => file.path !== 'fnv.nro'), dlc, manifest }), /fnv\.nro/i);
 const unexpectedDownload = async () => { throw new Error('Runtime downloaded before validating the inputs'); };
 await assert.rejects(() => makePlan({ game, update: [], port: unexpectedDownload, dlc, manifest }), /default\.xexp/i);

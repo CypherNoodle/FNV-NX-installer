@@ -17,6 +17,37 @@ const knownPort = [...requiredPort, 'deko3d_shaders.bin', 'deko3d_shaders.bin.id
 const cacheTag = 'uam110-sw8-bnx4\0';
 const ascii = (bytes) => String.fromCharCode(...bytes);
 const viewOf = (bytes) => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+const localizedFiles = new Map([
+  ['Data/CreditsWacky.txt', null],
+  ['Data/credits.txt', null],
+  ['Data/final_master_xml.dat', null],
+  ['Data/Fallout - Voices1.bsa', async file => {
+    const header = await file.read(0, 36);
+    if (header.length !== 36 || ascii(header.subarray(0, 4)) !== 'BSA\0') return false;
+    const view = viewOf(header);
+    const directory = view.getUint32(8, true);
+    const folders = view.getUint32(16, true);
+    const records = view.getUint32(20, true);
+    const names = view.getUint32(24, true) + view.getUint32(28, true);
+    return view.getUint32(4, true) === 104 && directory >= 36 && folders > 0 && records > 0 &&
+      directory + 16 * (folders + records) + names < file.size;
+  }],
+  ['Data/FalloutNV.esm', async file => {
+    const header = await file.read(0, 24);
+    if (header.length !== 24 || ascii(header.subarray(0, 4)) !== '4SET') return false;
+    const next = 24 + viewOf(header).getUint32(4);
+    if (next + 24 > file.size) return false;
+    const group = await file.read(next, 24);
+    if (group.length !== 24 || ascii(group.subarray(0, 4)) !== 'PURG') return false;
+    const length = viewOf(group).getUint32(4);
+    return length >= 24 && next + length <= file.size;
+  }],
+  ['Data/Video/FNVIntro.bik', async file => {
+    const header = await file.read(0, 20);
+    return header.length === 20 && ascii(header.subarray(0, 3)) === 'BIK' &&
+      viewOf(header).getUint32(4, true) + 8 === file.size && viewOf(header).getUint32(8, true) > 0;
+  }],
+]);
 
 export function blobFile(blob, path = blob.name) {
   return { path, size: blob.size, read: async (offset, size) =>
@@ -128,11 +159,22 @@ async function validateDlc(dlc) {
 
 export async function makePlan({ game, update, port, dlc = [], manifest }) {
   const disc = pathMap(game);
-  const missing = Object.entries(manifest).filter(([name, size]) => disc.get(name.toLowerCase())?.size !== size);
-  if (missing.length) {
-    throw new Error(`Game files missing or a different size (${missing.length}): ${missing.slice(0, 8).map(([name]) => name).join(', ')}.`);
-  }
+  const missing = Object.keys(manifest).filter(name => !disc.get(name.toLowerCase())?.size);
+  if (missing.length) throw new Error(`Game files are missing or empty (${missing.length}): ${missing.slice(0, 8).join(', ')}.`);
   await checkHash(required(disc, 'default.xex', 'Game'), xexHash, 128 * 1024 ** 2);
+  const mismatches = [];
+  for (const [name, size] of Object.entries(manifest)) {
+    const file = disc.get(name.toLowerCase());
+    if (file.size === size) continue;
+    if (localizedFiles.has(name)) {
+      const validate = localizedFiles.get(name);
+      if (!validate || await validate(file)) continue;
+      mismatches.push(`${name} (unrecognized or truncated file)`);
+    } else {
+      mismatches.push(`${name} (found ${file.size} bytes, expected ${size})`);
+    }
+  }
+  if (mismatches.length) throw new Error(`Game files do not match this build (${mismatches.length}): ${mismatches.slice(0, 8).join(', ')}.`);
   const patch = pathMap(update);
   for (const [name, hash] of Object.entries(updateHashes)) {
     await checkHash(required(patch, name, 'TU5'), hash, 16 * 1024 ** 2);

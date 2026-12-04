@@ -15,7 +15,7 @@ The page streams the ZIP to disk and generates the VFS index from the actual fil
 
 ## Coverage
 
-The file manifest was validated against the Spanish TU5 test setup. Other disc or language revisions need their own file manifest and compatible executable. The public site uses the selected build kit. Browser-side shader generation is available in a local pilot described below.
+The file manifest uses the Spanish TU5 test setup as its reference. With the matching `default.xex`, the installer accepts different sizes for six localized files: both credits files, `final_master_xml.dat`, `Fallout - Voices1.bsa`, `FalloutNV.esm`, and `FNVIntro.bik`. All six must be present and nonempty. The voice archive, master file, and intro must also have valid headers when their sizes differ. Other manifest sizes and the TU5 hashes must match. The public site uses the selected build kit. Browser-side shader generation is available in a local pilot described below.
 
 ## Test automatic runtime downloads
 
