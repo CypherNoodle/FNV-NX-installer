@@ -14,7 +14,9 @@ const updateHashes = {
 };
 const requiredPort = ['fnv.nro', 'fnv.toml', 'deko3d_glsl.bin'];
 const knownPort = [...requiredPort, 'deko3d_shaders.bin', 'deko3d_shaders.bin.idx', 'pipeline_list.bin'];
+const cacheTag = 'uam110-sw8-bnx4\0';
 const ascii = (bytes) => String.fromCharCode(...bytes);
+const viewOf = (bytes) => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 
 export function blobFile(blob, path = blob.name) {
   return { path, size: blob.size, read: async (offset, size) =>
@@ -83,6 +85,47 @@ export async function titleUpdateFiles(update) {
 
 const updateNames = Object.fromEntries(Object.keys(updateHashes).map(name => [name.toLowerCase(), name]));
 
+async function checkCachePair(cache, index) {
+  const mismatch = () => new Error('The shader cache and index do not match. Select the pair from the same build.');
+  const [header, idx] = await Promise.all([cache.read(0, 24), index.read(0, 80)]);
+  if (header.length !== 24 || idx.length !== 80 || ascii(header.subarray(0, 4)) !== 'BDKC' ||
+      ascii(idx.subarray(0, 4)) !== 'BDKI' || viewOf(header).getUint32(4, true) !== 1 ||
+      viewOf(idx).getUint32(4, true) !== 1 ||
+      ascii(header.subarray(8)) !== cacheTag || ascii(idx.subarray(8, 24)) !== cacheTag) throw mismatch();
+  const view = viewOf(idx);
+  const length = view.getBigUint64(24, true);
+  const count = view.getBigUint64(32, true);
+  // The runtime can append new DKSH records after the indexed prefix.
+  if (length > BigInt(cache.size) || count === 0n || count >= 16n * 1024n * 1024n ||
+      BigInt(index.size) !== 80n + 16n * count || length < 24n + count * 76n) throw mismatch();
+  const boundaries = [[40, 56, 72], [48, 64, 76]];
+  for (const [keyAt, offsetAt, sizeAt] of boundaries) {
+    const key = view.getBigUint64(keyAt, true);
+    const offset = view.getBigUint64(offsetAt, true);
+    const size = view.getUint32(sizeAt, true);
+    const end = offset + BigInt(size);
+    if (offset < 36n || size < 64 || size >= 2 ** 24 || end > length ||
+        (keyAt === 40 && offset !== 36n) || (keyAt === 48 && end !== length)) throw mismatch();
+    const bytes = await cache.read(Number(offset) - 12, 16);
+    const record = viewOf(bytes);
+    if (bytes.length !== 16 || record.getBigUint64(0, true) !== key || record.getUint32(8, true) !== size ||
+        ascii(bytes.subarray(12)) !== 'DKSH') throw mismatch();
+  }
+}
+
+async function validateDlc(dlc) {
+  const files = [...pathMap(dlc).values()];
+  for (const file of files) {
+    const info = await file.read(0, 0x364);
+    const view = viewOf(info);
+    if (info.length < 0x364 || !['LIVE', 'PIRS', 'CON '].includes(ascii(info.subarray(0, 4))) ||
+        view.getUint32(0x360) !== titleId || view.getUint32(0x344) !== 2 || file.path.includes('/')) {
+      throw new Error(`${file.path} is not a Fallout: New Vegas Xbox 360 DLC package.`);
+    }
+  }
+  return files;
+}
+
 export async function makePlan({ game, update, port, dlc = [], manifest }) {
   const disc = pathMap(game);
   const missing = Object.entries(manifest).filter(([name, size]) => disc.get(name.toLowerCase())?.size !== size);
@@ -94,26 +137,19 @@ export async function makePlan({ game, update, port, dlc = [], manifest }) {
   for (const [name, hash] of Object.entries(updateHashes)) {
     await checkHash(required(patch, name, 'TU5'), hash, 16 * 1024 ** 2);
   }
+  const dlcFiles = await validateDlc(dlc);
   const runtime = pathMap(typeof port === 'function' ? await port() : port);
   for (const name of requiredPort) required(runtime, name, 'Port folder');
   const nro = await runtime.get('fnv.nro').read(16, 4);
   const glsl = await runtime.get('deko3d_glsl.bin').read(0, 8);
-  if (ascii(nro) !== 'NRO0' || ascii(glsl.subarray(0, 4)) !== 'BDKG' || ![1, 2].includes(glsl[4])) {
+  if (ascii(nro) !== 'NRO0' || glsl.length !== 8 || ascii(glsl.subarray(0, 4)) !== 'BDKG' ||
+      ![1, 2].includes(viewOf(glsl).getUint32(4, true))) {
     throw new Error('Use the current FNV-NX Switch NRO and its deko3d shader library.');
   }
   const dksh = runtime.get('deko3d_shaders.bin');
   const index = runtime.get('deko3d_shaders.bin.idx');
   if (Boolean(dksh) !== Boolean(index)) throw new Error('Select the DKSH cache together with its matching index.');
-  if (dksh) {
-    const header = await dksh.read(0, 24);
-    const idx = await index.read(0, 80);
-    if (header.length !== 24 || idx.length !== 80 || ascii(header.subarray(0, 4)) !== 'BDKC' ||
-        ascii(idx.subarray(0, 4)) !== 'BDKI' || idx[4] !== 1 || header[4] !== 1 ||
-        !header.subarray(8).every((byte, i) => byte === idx[8 + i]) ||
-        new DataView(idx.buffer, idx.byteOffset).getBigUint64(24, true) !== BigInt(dksh.size)) {
-      throw new Error('The shader cache and index do not match. Select the pair from the same build.');
-    }
-  }
+  if (dksh) await checkCachePair(dksh, index);
 
   const entries = [];
   const vfs = new VfsIndex();
@@ -131,15 +167,7 @@ export async function makePlan({ game, update, port, dlc = [], manifest }) {
   for (const name of knownPort) {
     if (runtime.has(name) && (name !== 'pipeline_list.bin' || dksh)) add(name, runtime.get(name));
   }
-  for (const file of pathMap(dlc).values()) {
-    const info = await file.read(0, 0x364);
-    const view = new DataView(info.buffer, info.byteOffset, info.byteLength);
-    if (info.length < 0x364 || !['LIVE', 'PIRS', 'CON '].includes(ascii(info.subarray(0, 4))) ||
-        view.getUint32(0x360) !== titleId || view.getUint32(0x344) !== 2 || file.path.includes('/')) {
-      throw new Error(`${file.path} is not a Fallout: New Vegas Xbox 360 DLC package.`);
-    }
-    add(`dlc/${file.path}`, file);
-  }
+  for (const file of dlcFiles) add(`dlc/${file.path}`, file);
   const bytes = vfs.bytes(`/${root}/game_root`);
   add('cache/vfs_index_game_root.bin', { size: bytes.length, read: async (at, count) => bytes.subarray(at, at + count) });
   pathMap(entries);

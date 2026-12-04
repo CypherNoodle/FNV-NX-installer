@@ -10,14 +10,15 @@ export async function loadRelease(fetchFile = fetch) {
   if (response.status === 404) return null;
   if (!response.ok) throw new Error('Could not load the FNV-NX release manifest.');
   const release = await response.json();
-  const files = release.files;
-  if (release.format !== 1 || release.target !== '425307E0-4AC955AA-TU5' ||
+  const files = release?.files;
+  if (release?.format !== 1 || release.target !== '425307E0-4AC955AA-TU5' ||
       (release.generateShaders !== undefined && typeof release.generateShaders !== 'boolean') ||
       typeof release.version !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(release.version) ||
-      !Array.isArray(files) || new Set(files.map(file => file.name)).size !== files.length ||
-      !requiredRuntime.every(name => files.some(file => file.name === name)) ||
-      files.some(({ name, size, sha256 }) => !runtimeFiles.includes(name) ||
-        !Number.isSafeInteger(size) || size <= 0 || size > 128 * 1024 ** 2 || !/^[a-f0-9]{64}$/.test(sha256))) {
+      !Array.isArray(files) || files.some(file => !file || !runtimeFiles.includes(file.name) ||
+        !Number.isSafeInteger(file.size) || file.size <= 0 || file.size > 128 * 1024 ** 2 ||
+        typeof file.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(file.sha256)) ||
+      new Set(files.map(file => file.name)).size !== files.length ||
+      !requiredRuntime.every(name => files.some(file => file.name === name))) {
     throw new Error('The FNV-NX release manifest is invalid.');
   }
   return release;

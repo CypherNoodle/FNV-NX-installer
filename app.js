@@ -45,7 +45,9 @@ loadRelease().then(current => {
   }
   el('port-instructions').textContent = `FNV-NX ${release.version} will be downloaded automatically. Select the locally prepared deko3d GLSL library and, optionally, its DKSH cache and index.`;
   el('port-selection').textContent = 'No shader files selected';
-}).catch(failure => error(failure.message));
+}).catch(failure => error(failure.message)).finally(() => {
+  el('build').disabled = false;
+});
 
 el('build').addEventListener('click', async () => {
   el('error').hidden = true;

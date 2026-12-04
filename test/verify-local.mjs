@@ -55,8 +55,45 @@ assert.equal(paths.filter(path => path.startsWith('switch/fnv-nx/dlc/')).length,
 assert(paths.includes('switch/fnv-nx/cache/vfs_index_game_root.bin'));
 await assert.rejects(() => makePlan({ game: game.filter(file => file.path !== 'default.xex'), update, port, dlc, manifest }), /default\.xex/i);
 await assert.rejects(() => makePlan({ game, update, port: port.filter(file => file.path !== 'fnv.nro'), dlc, manifest }), /fnv\.nro/i);
-const unexpectedDownload = async () => { throw new Error('Runtime downloaded before verifying TU5'); };
+const unexpectedDownload = async () => { throw new Error('Runtime downloaded before validating the inputs'); };
 await assert.rejects(() => makePlan({ game, update: [], port: unexpectedDownload, dlc, manifest }), /default\.xexp/i);
+await assert.rejects(() => makePlan({
+  game, update, port: unexpectedDownload, dlc: [{ path: 'invalid-dlc', size: 4, read: async () => new Uint8Array(4) }],
+  manifest,
+}), /invalid-dlc is not a Fallout/);
+const index = port.find(file => file.path.toLowerCase() === 'deko3d_shaders.bin.idx');
+if (index) {
+  const withIndex = replacement => port.map(file => file === index ? replacement : file);
+  const truncated = { ...index, size: 80 };
+  await assert.rejects(() => makePlan({ game, update, port: withIndex(truncated), dlc, manifest }), /cache and index do not match/);
+  const incorrectKey = {
+    ...index,
+    async read(offset, length) {
+      const bytes = new Uint8Array(await index.read(offset, length));
+      if (offset === 0 && length === 80) bytes[40] ^= 1;
+      return bytes;
+    },
+  };
+  await assert.rejects(() => makePlan({ game, update, port: withIndex(incorrectKey), dlc, manifest }), /cache and index do not match/);
+  const cache = port.find(file => file.path.toLowerCase() === 'deko3d_shaders.bin');
+  const first = Buffer.from(await cache.read(24, 16));
+  const recordSize = first.readUInt32LE(8);
+  const record = await cache.read(24, 12 + recordSize);
+  const appended = {
+    ...cache,
+    size: cache.size + record.length,
+    async read(offset, length) {
+      if (offset >= cache.size) return record.subarray(offset - cache.size, offset - cache.size + length);
+      return cache.read(offset, Math.min(length, cache.size - offset));
+    },
+  };
+  const appendedPlan = await makePlan({ game, update, port: port.map(file => file === cache ? appended : file), dlc, manifest });
+  assert.equal(appendedPlan.find(file => file.path.endsWith('/deko3d_shaders.bin')).size, appended.size);
+}
+assert.equal(await loadRelease(() => new Response(null, {status:404})), null);
+for (const release of [null, {format:1,target:'425307E0-4AC955AA-TU5',version:'v1.0',files:[null]}]) {
+  await assert.rejects(() => loadRelease(() => Response.json(release)), /manifest is invalid/);
+}
 console.log(`${paths.length} validated entries. Expected ZIP size ${packageSize(entries)} bytes.`);
 if (output) {
   const destination = await open(output, 'wx');
