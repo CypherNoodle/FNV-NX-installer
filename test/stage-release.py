@@ -13,9 +13,13 @@ def main():
     parser.add_argument("build", type=Path)
     parser.add_argument("output", type=Path, help="A new directory outside the installer checkout")
     parser.add_argument("--version", default="tu5-pgo-pilot")
+    parser.add_argument("--media-id", action="append", help="Media ID supported by this runtime (repeatable)")
     args = parser.parse_args()
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}", args.version):
         parser.error("invalid release version")
+    if args.media_id and (len(set(args.media_id)) != len(args.media_id) or
+                          any(not re.fullmatch(r"[0-9A-F]{8}", value) for value in args.media_id)):
+        parser.error("each Media ID must be eight uppercase hexadecimal digits and listed once")
     source = Path(__file__).resolve().parents[1]
     output = args.output.resolve()
     if output.is_relative_to(source):
@@ -38,7 +42,7 @@ def main():
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
         files.append({"name": name, "size": size, "sha256": digest})
     output.mkdir()
-    for name in ("index.html", "app.js", "style.css", "game-files.json", "install.js", "release.js", "LICENSE"):
+    for name in ("index.html", "app.js", "style.css", "game-files.json", "editions.js", "install.js", "release.js", "LICENSE"):
         shutil.copyfile(source / name, output / name)
     shutil.copytree(source / "lib", output / "lib")
     release = output / "release"
@@ -51,6 +55,8 @@ def main():
             if hashlib.file_digest(stream, "sha256").hexdigest() != file["sha256"]:
                 raise ValueError(f"{destination.name} changed while staging")
     manifest = {"format": 1, "target": "425307E0-4AC955AA-TU5", "version": args.version, "files": files}
+    if args.media_id:
+        manifest["mediaIds"] = args.media_id
     (release / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     print(output)
 

@@ -1,7 +1,9 @@
 import { blobFile, directoryFiles, discFiles, makePlan, packageSize, titleUpdateFiles, writePackage } from './install.js';
 import { loadRelease, releaseFiles, shaderFiles } from './release.js';
+import { editions } from './editions.js';
 
 const el = (id) => document.getElementById(id);
+el('supported-media').textContent = [...editions.keys()].join(' · ');
 const selected = {};
 let release;
 for (const [id, group, folder] of [
@@ -16,6 +18,7 @@ for (const [id, group, folder] of [
       ? `${files[0].webkitRelativePath.split('/')[0]} · ${files.length} files`
       : files.map(file => file.name).join(', ');
     if (group === 'dlc') el('clear-dlc').hidden = false;
+    if (group === 'game') el('game-edition').hidden = true;
     if (group === 'port' && release?.generateShaders) el('clear-port').hidden = false;
     el('error').hidden = true;
   });
@@ -86,7 +89,10 @@ el('build').addEventListener('click', async () => {
       : directoryFiles(selection.game.files);
     const update = selection.update.id === 'tu' ? await titleUpdateFiles(blobFile(selection.update.files[0]))
       : directoryFiles(selection.update.files);
-    const port = selection.port?.id === 'port' ? directoryFiles(selection.port.files) : async () => {
+    const port = selection.port?.id === 'port' ? directoryFiles(selection.port.files) : async ({ mediaId }) => {
+      if (!(currentRelease.mediaIds ?? [currentRelease.target.split('-')[1]]).includes(mediaId)) {
+        throw new Error(`The automatic build does not support Media ID ${mediaId}. Select a compatible build folder.`);
+      }
       if (currentRelease.generateShaders) {
         el('status').textContent = `Downloading FNV-NX ${currentRelease.version}…`;
         const runtime = await releaseFiles(currentRelease);
@@ -104,6 +110,10 @@ el('build').addEventListener('click', async () => {
     };
     const entries = await makePlan({
       manifest, game, update, port,
+      onEdition: ({ language, mediaId, updateVersion, updatePackage }) => {
+        el('game-edition').textContent = `${language} · Media ID ${mediaId} · TU5 ${updateVersion} (${updatePackage})`;
+        el('game-edition').hidden = false;
+      },
       dlc: (selection.dlc?.files ?? []).map(file => blobFile(file)),
     });
     stream = await handle.createWritable();

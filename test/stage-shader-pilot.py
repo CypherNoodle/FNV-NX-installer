@@ -36,7 +36,7 @@ def main():
     settings = json.loads(manifest.read_text(encoding="utf-8-sig"))
     release = preview / "release" / settings["version"]
     tools = preview / "shader-tools"
-    copy_selected(site, preview, ["app.js", "index.html", "install.js", "release.js",
+    copy_selected(site, preview, ["app.js", "index.html", "editions.js", "install.js", "release.js",
                                   "shader-build.js", "shader-build-worker.js", "shader-dictionary.js", "shader-index.js"])
     copy_selected(args.upstream, tools, ["glsl_worker.js", "uam_worker.js", "LICENSE", "NOTICES.md"])
     copy_selected(args.upstream / "lib", tools / "lib", ["build.js", "chain.js", "cpdb.js", "glsl_job.js", "nro.js", "package.js",

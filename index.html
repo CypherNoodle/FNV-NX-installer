@@ -17,8 +17,8 @@
       <p class="intro">Prepare an SD card package for Fallout: New Vegas on Nintendo Switch using your Xbox 360 game files. Your browser reads the files locally.</p>
       <dl>
         <div><dt>Title ID</dt><dd>425307E0</dd></div>
-        <div><dt>Media ID</dt><dd>4AC955AA</dd></div>
-        <div><dt>Title update</dt><dd>TU5 · 0.0.5.3</dd></div>
+        <div><dt>Media IDs</dt><dd id="supported-media"></dd></div>
+        <div><dt>Title update</dt><dd>TU5</dd></div>
       </dl>
     </section>
     <section class="steps" aria-label="Installation files">
@@ -27,9 +27,10 @@
         <div class="buttons"><label class="pick">Choose ISO<input id="iso" type="file" accept=".iso"></label>
         <label class="pick">Choose folder<input id="game" type="file" webkitdirectory multiple></label></div>
         <output id="game-selection">No game selected</output>
+        <output id="game-edition" aria-live="polite" hidden></output>
       </fieldset>
       <fieldset><legend>Title Update 5</legend>
-        <p>Select <code>tu00000003_00000000</code> or the folder containing the extracted update.</p>
+        <p>Select the TU5 package for your disc or the folder containing its extracted files.</p>
         <div class="buttons"><label class="pick">Choose TU package<input id="tu" type="file"></label>
         <label class="pick">Choose extracted TU<input id="update" type="file" webkitdirectory multiple></label></div>
         <output id="update-selection">No update selected</output>

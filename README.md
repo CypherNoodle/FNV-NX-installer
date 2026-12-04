@@ -1,12 +1,19 @@
 # FNV-NX Web Installer
 
-This browser-based installer prepares the Switch SD card layout for [FNV-NX](https://github.com/CypherNoodle/FNV-NX). It supports the Xbox 360 disc build with Title ID `425307E0` and Media ID `4AC955AA` with Title Update 5 (`0.0.5.3`).
+This browser-based installer prepares the Switch SD card layout for [FNV-NX](https://github.com/CypherNoodle/FNV-NX). It detects the disc's Media ID from `default.xex` and checks the executable and update against the matching edition.
+
+| Xbox 360 disc | Media ID | TU5 version | TU5 package |
+| --- | --- | --- | --- |
+| Spanish | `4AC955AA` | `0.0.5.3` | `tu00000003_00000000` |
+| English | `6470401C` | `0.0.5.1` | `tu00000001_00000000` |
+
+Both editions share Title ID `425307E0` and the v1.0 build. ReXGlue produces the same patched image byte for byte for the two validated disc and update pairs.
 
 ## Prepare the SD card
 
 1. Open the page in desktop Chrome or Edge. To serve it locally, run `python -m http.server 8000 --bind 127.0.0.1` from this checkout and open [localhost](http://127.0.0.1:8000/).
 2. Select your Xbox 360 ISO or its extracted directory with `default.xex` and `Data/`.
-3. Select your original `tu00000003_00000000` package or the extracted TU5 directory. The installer verifies the three files required by the port and puts them in the expected locations.
+3. Select the original TU5 package from the table or its extracted directory. The installer verifies all three required files against the detected disc. Package names alone do not identify the update version.
 4. For the tested console build with the optimized shaders, download and extract [FNV-NX-v1.0-installer-runtime.zip](https://github.com/CypherNoodle/FNV-NX/releases/download/v1.0/FNV-NX-v1.0-installer-runtime.zip). Under **FNV-NX build**, choose its `switch/fnv-nx` folder. You can leave the build selection on automatic to use the separate installer runtime and compile shaders in the browser. Compilation can take several minutes.
 5. Optionally select your Fallout: New Vegas Xbox 360 DLC packages. Choose the STFS files directly.
 6. Save the ZIP to a drive that supports files larger than 4 GiB, then extract its `switch/` folder to the root of your Switch SD card. Open `switch/fnv-nx/fnv.nro` from the Homebrew Menu in application mode.
@@ -17,6 +24,8 @@ The page streams the ZIP to disk and generates the VFS index from the actual fil
 
 The file manifest uses the Spanish TU5 test setup as its reference. With the matching `default.xex`, the installer accepts different sizes for six localized files: both credits files, `final_master_xml.dat`, `Fallout - Voices1.bsa`, `FalloutNV.esm`, and `FNVIntro.bik`. All six must be present and nonempty. The voice archive, master file, and intro must also have valid headers when their sizes differ. Other manifest sizes and the TU5 hashes must match.
 
+To add another edition that produces the same patched image, verify the image using ReXGlue, add its executable and TU5 hashes to `editions.js`, and list its Media ID in `release/manifest.json`. A different patched image needs its own verified runtime and shader inputs.
+
 ## Test automatic runtime downloads
 
 From the installer checkout, stage a new preview directory and serve it over loopback.
@@ -26,7 +35,7 @@ python test/stage-release.py <build-folder> ../installer-preview --version tu5-p
 python -m http.server 8137 --bind 127.0.0.1 --directory ../installer-preview
 ```
 
-Serve a staging copy of the site with `release/manifest.json` and the release files under `release/<version>/`. The manifest contains `format: 1`, `target: "425307E0-4AC955AA-TU5"`, `version` and a `files` array with `name`, `size` in bytes and lowercase `sha256` for each file. Include `fnv.nro` and `fnv.toml`. You may include `pipeline_list.bin` from the same build.
+Serve a staging copy of the site with `release/manifest.json` and the release files under `release/<version>/`. The manifest contains `format: 1`, `target: "425307E0-4AC955AA-TU5"`, `version` and a `files` array with `name`, `size` in bytes and lowercase `sha256` for each file. Use `--media-id` for each edition verified with that runtime. A manifest without `mediaIds` defaults to the Media ID in `target`. Include `fnv.nro` and `fnv.toml`. You may include `pipeline_list.bin` from the same build.
 
 In this mode the page downloads and verifies the runtime files and asks the player for the locally prepared shader library and optional cache pair. A site without a manifest uses the build-folder picker. Keep locally generated game shader files outside the published site.
 

@@ -2,16 +2,10 @@ import { listXiso } from './lib/xiso.js';
 import { readStfs } from './lib/stfs.js';
 import { VfsIndex } from './lib/vfs_index.js';
 import { ZipWriter, zipSize } from './lib/zip.js';
+import { editions, titleId, updateFiles } from './editions.js';
 
-const titleId = 0x425307e0;
 const root = 'switch/fnv-nx';
 const gib = 1024 ** 3;
-const xexHash = '4bda9f98ec3c46865f78aa678016e2678bd66625f6737d41cdd17f3bab0b40ac';
-const updateHashes = {
-  'default.xexp': '0173f1e8045e546035ecd968263231d9baaf73194c4c12f18ba58303571f8c7f',
-  'Update.bsa': '520881b798a37b31505a2af751f0739b3f3ff8d729621360b71b9d2ef88df5a7',
-  'Update.esm': '4d18888578680196864df2552a008e0bd87ef29df570fabe6dc1186d13e6b1c5',
-};
 const requiredPort = ['fnv.nro', 'fnv.toml', 'deko3d_glsl.bin'];
 const knownPort = [...requiredPort, 'deko3d_shaders.bin', 'deko3d_shaders.bin.idx', 'pipeline_list.bin'];
 const cacheTag = 'uam110-sw8-bnx4\0';
@@ -85,12 +79,42 @@ function required(map, name, source) {
   return file;
 }
 
-async function checkHash(file, want, maximum) {
+async function readForVerification(file, maximum) {
   if (file.size > maximum) throw new Error(`Unexpected size for ${file.path}.`);
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await file.read(0, file.size)));
-  if (Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('') !== want) {
-    throw new Error(`${file.path} does not match the supported Xbox 360 build.`);
+  const bytes = await file.read(0, file.size);
+  if (bytes.length !== file.size) throw new Error(`Could not read ${file.path}.`);
+  return bytes;
+}
+
+async function sha256(bytes) {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  return Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function identifyEdition(file) {
+  const bytes = await readForVerification(file, 128 * 1024 ** 2);
+  const invalid = () => new Error('default.xex has no valid Xbox 360 execution header.');
+  if (bytes.length < 24 || ascii(bytes.subarray(0, 4)) !== 'XEX2') throw invalid();
+  const header = viewOf(bytes);
+  const end = 24 + 8 * header.getUint32(20);
+  if (end > bytes.length) throw invalid();
+  let execution;
+  for (let offset = 24; offset < end; offset += 8) {
+    if (header.getUint32(offset) !== 0x00040006) continue;
+    execution = header.getUint32(offset + 4);
+    break;
   }
+  if (execution === undefined || execution < end || execution + 24 > bytes.length) throw invalid();
+  if (header.getUint32(execution + 12) !== titleId) {
+    throw new Error('default.xex is not Fallout: New Vegas for Xbox 360 (Title ID 425307E0).');
+  }
+  const mediaId = header.getUint32(execution).toString(16).toUpperCase().padStart(8, '0');
+  const edition = editions.get(mediaId);
+  if (!edition) throw new Error(`Media ID ${mediaId} is unsupported. Supported Media IDs: ${[...editions.keys()].join(', ')}.`);
+  if (await sha256(bytes) !== edition.xexHash) {
+    throw new Error(`default.xex does not match the supported disc executable for Media ID ${mediaId}.`);
+  }
+  return { mediaId, ...edition };
 }
 
 export async function discFiles(image) {
@@ -104,7 +128,7 @@ export async function titleUpdateFiles(update) {
   if (pkg.titleId !== titleId || pkg.contentType !== 0x000b0000) {
     throw new Error('Choose the Xbox 360 title update for Fallout: New Vegas.');
   }
-  return pkg.files.filter(file => file.path.toLowerCase() in updateNames)
+  return pkg.files.filter(file => updateNames.has(file.path.toLowerCase()))
     .map(file => {
       let bytes;
       return { ...file, read: async (at, count) => {
@@ -114,7 +138,7 @@ export async function titleUpdateFiles(update) {
     });
 }
 
-const updateNames = Object.fromEntries(Object.keys(updateHashes).map(name => [name.toLowerCase(), name]));
+const updateNames = new Set(updateFiles.map(name => name.toLowerCase()));
 
 async function checkCachePair(cache, index) {
   const mismatch = () => new Error('The shader cache and index do not match. Select the pair from the same build.');
@@ -157,11 +181,12 @@ async function validateDlc(dlc) {
   return files;
 }
 
-export async function makePlan({ game, update, port, dlc = [], manifest }) {
+export async function makePlan({ game, update, port, dlc = [], manifest, onEdition }) {
   const disc = pathMap(game);
+  const edition = await identifyEdition(required(disc, 'default.xex', 'Game'));
+  onEdition?.(edition);
   const missing = Object.keys(manifest).filter(name => !disc.get(name.toLowerCase())?.size);
   if (missing.length) throw new Error(`Game files are missing or empty (${missing.length}): ${missing.slice(0, 8).join(', ')}.`);
-  await checkHash(required(disc, 'default.xex', 'Game'), xexHash, 128 * 1024 ** 2);
   const mismatches = [];
   for (const [name, size] of Object.entries(manifest)) {
     const file = disc.get(name.toLowerCase());
@@ -176,11 +201,15 @@ export async function makePlan({ game, update, port, dlc = [], manifest }) {
   }
   if (mismatches.length) throw new Error(`Game files do not match this build (${mismatches.length}): ${mismatches.slice(0, 8).join(', ')}.`);
   const patch = pathMap(update);
-  for (const [name, hash] of Object.entries(updateHashes)) {
-    await checkHash(required(patch, name, 'TU5'), hash, 16 * 1024 ** 2);
+  for (const name of updateFiles) {
+    const file = required(patch, name, 'TU5');
+    const bytes = await readForVerification(file, 16 * 1024 ** 2);
+    if (await sha256(bytes) !== edition.updateHashes[name]) {
+      throw new Error(`${name} does not match TU5 for Media ID ${edition.mediaId}. Choose ${edition.updatePackage} (${edition.updateVersion}) or its extracted files.`);
+    }
   }
   const dlcFiles = await validateDlc(dlc);
-  const runtime = pathMap(typeof port === 'function' ? await port() : port);
+  const runtime = pathMap(typeof port === 'function' ? await port(edition) : port);
   if (!runtime.get('deko3d_glsl.bin')?.size) {
     throw new Error('The selected files lack deko3d_glsl.bin. Use the automatic shader build or choose a prepared build folder that contains the library.');
   }
@@ -199,7 +228,7 @@ export async function makePlan({ game, update, port, dlc = [], manifest }) {
   const entries = [];
   const vfs = new VfsIndex();
   const add = (path, file) => entries.push({ ...file, path: `${root}/${path}` });
-  for (const name of Object.keys(updateHashes)) {
+  for (const name of updateFiles) {
     const file = patch.get(name.toLowerCase());
     add(name === 'default.xexp' ? `game_root/${name}` : `update/${name}`, file);
     if (name === 'default.xexp') vfs.add(name, file.size);

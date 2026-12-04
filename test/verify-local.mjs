@@ -28,11 +28,15 @@ async function directory(root, relative = '') {
   return files;
 }
 
-const releaseArg = process.argv.slice(2).find(arg => arg.startsWith('--release='));
-const [source, tu, build, dlcs, output] = process.argv.slice(2).filter(arg => !arg.startsWith('--release='));
-if (!build) throw new Error('Usage: node test/verify-local.mjs <disc-folder-or-iso> <tu-folder-or-stfs> <build-or-shaders-folder> [dlc-folder] [output-zip] [--release=<base-url>]');
+const args = process.argv.slice(2);
+const releaseArg = args.find(arg => arg.startsWith('--release='));
+const mediaId = args.find(arg => arg.startsWith('--media-id='))?.split('=')[1];
+const otherTu = args.find(arg => arg.startsWith('--reject-tu='))?.slice('--reject-tu='.length);
+const [source, tu, build, dlcs, output] = args.filter(arg => !arg.startsWith('--'));
+if (!build) throw new Error('Usage: node test/verify-local.mjs <disc-folder-or-iso> <tu-folder-or-stfs> <build-or-shaders-folder> [dlc-folder] [output-zip] [--release=<base-url>] [--media-id=<id>] [--reject-tu=<path>]');
 const game = (await stat(source)).isDirectory() ? await directory(source) : await discFiles(await localFile(source));
-const update = (await stat(tu)).isDirectory() ? await directory(tu) : await titleUpdateFiles(await localFile(tu));
+const updateFrom = async path => (await stat(path)).isDirectory() ? directory(path) : titleUpdateFiles(await localFile(path));
+const update = await updateFrom(tu);
 let port = await directory(build);
 if (releaseArg) {
   const url = new URL(releaseArg.slice('--release='.length));
@@ -46,7 +50,14 @@ if (releaseArg) {
 }
 const manifest = JSON.parse(await readFile(new URL('../game-files.json', import.meta.url), 'utf8'));
 const dlc = dlcs ? await directory(dlcs) : [];
-const entries = await makePlan({ game, update, port, dlc, manifest });
+let detected;
+const entries = await makePlan({ game, update, port, dlc, manifest, onEdition: edition => { detected = edition; } });
+if (mediaId) assert.equal(detected.mediaId, mediaId);
+if (otherTu) {
+  const wrongUpdate = await updateFrom(otherTu);
+  await assert.rejects(() => makePlan({ game, update: wrongUpdate, port, dlc, manifest }),
+    new RegExp(`default\\.xexp does not match TU5 for Media ID ${detected.mediaId}`));
+}
 const paths = entries.map(file => file.path);
 assert(paths.includes('switch/fnv-nx/game_root/default.xexp'));
 assert(paths.includes('switch/fnv-nx/update/Update.bsa'));
@@ -121,7 +132,7 @@ assert.equal(await loadRelease(() => new Response(null, {status:404})), null);
 for (const release of [null, {format:1,target:'425307E0-4AC955AA-TU5',version:'v1.0',files:[null]}]) {
   await assert.rejects(() => loadRelease(() => Response.json(release)), /manifest is invalid/);
 }
-console.log(`${paths.length} validated entries. Expected ZIP size ${packageSize(entries)} bytes.`);
+console.log(`${detected.language} ${detected.mediaId} TU5 ${detected.updateVersion}. ${paths.length} validated entries. Expected ZIP size ${packageSize(entries)} bytes.`);
 if (output) {
   const destination = await open(output, 'wx');
   try {
