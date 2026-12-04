@@ -6,8 +6,9 @@ This browser-based installer prepares the Switch SD card layout for [FNV-NX](htt
 | --- | --- | --- | --- |
 | Spanish | `4AC955AA` | `0.0.5.3` | `tu00000003_00000000` |
 | English | `6470401C` | `0.0.5.1` | `tu00000001_00000000` |
+| French | `78FF7252` | `0.0.5.5` | `tu00000005_00000000` |
 
-Both editions share Title ID `425307E0` and the v1.0 build. ReXGlue produces the same patched image byte for byte for the two validated disc and update pairs.
+All three editions share Title ID `425307E0` and the v1.0 build. ReXGlue produces the same patched image byte for byte for the three validated disc and update pairs. The installer preserves the French disc's text and voice files. Use French DLC packages for French expansion dialogue and text.
 
 ## Prepare the SD card
 
@@ -24,7 +25,7 @@ The page streams the ZIP to disk and generates the VFS index from the actual fil
 
 The file manifest uses the Spanish TU5 test setup as its reference. With the matching `default.xex`, the installer accepts different sizes for six localized files: both credits files, `final_master_xml.dat`, `Fallout - Voices1.bsa`, `FalloutNV.esm`, and `FNVIntro.bik`. All six must be present and nonempty. The voice archive, master file, and intro must also have valid headers when their sizes differ. Other manifest sizes and the TU5 hashes must match.
 
-To add another edition that produces the same patched image, verify the image using ReXGlue, add its executable and TU5 hashes to `editions.js`, and list its Media ID in `release/manifest.json`. A different patched image needs its own verified runtime and shader inputs.
+To add another edition that produces the same patched image, verify the image using ReXGlue, add its executable and TU5 hashes and any edition-specific file sizes to `editions.js`, and list its Media ID in `release/manifest.json`. A different patched image needs its own verified runtime and shader inputs.
 
 ## Test automatic runtime downloads
 

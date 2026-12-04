@@ -188,8 +188,9 @@ export async function makePlan({ game, update, port, dlc = [], manifest, onEditi
   const missing = Object.keys(manifest).filter(name => !disc.get(name.toLowerCase())?.size);
   if (missing.length) throw new Error(`Game files are missing or empty (${missing.length}): ${missing.slice(0, 8).join(', ')}.`);
   const mismatches = [];
-  for (const [name, size] of Object.entries(manifest)) {
+  for (const [name, referenceSize] of Object.entries(manifest)) {
     const file = disc.get(name.toLowerCase());
+    const size = edition.fileSizes?.[name] ?? referenceSize;
     if (file.size === size) continue;
     if (localizedFiles.has(name)) {
       const validate = localizedFiles.get(name);
