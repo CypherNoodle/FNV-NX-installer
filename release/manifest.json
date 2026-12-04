@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "target": "425307E0-4AC955AA-TU5",
+  "version": "v1.0",
+  "files": [
+    {
+      "name": "fnv.nro",
+      "size": 90201208,
+      "sha256": "8c447726ecdf8dcb0562c6b9233583c1975203f6a9a97ea1c9e31518854a6778"
+    },
+    {
+      "name": "fnv.toml",
+      "size": 1373,
+      "sha256": "91debdca5efe77360271b8f871a8220cd2ef723b3836f0858ffb92c6e36a83c6"
+    },
+    {
+      "name": "pipeline_list.bin",
+      "size": 4297146,
+      "sha256": "90809785033c2e1b9926705f8a8763ad3a059285c47405b2f3b0af12427a8951"
+    }
+  ],
+  "generateShaders": true
+}

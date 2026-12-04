@@ -79,6 +79,9 @@ await assert.rejects(() => makePlan({
   game, update, port, manifest: { ...manifest, [sound]: gameByPath.get(sound.toLowerCase()).size + 1 },
 }), /Fallout - Sound\.bsa \(found \d+ bytes, expected \d+\)/);
 await assert.rejects(() => makePlan({ game, update, port: port.filter(file => file.path !== 'fnv.nro'), dlc, manifest }), /fnv\.nro/i);
+await assert.rejects(() => makePlan({
+  game, update, port: port.filter(file => file.path.toLowerCase() !== 'deko3d_glsl.bin'), dlc, manifest,
+}), /lack deko3d_glsl\.bin.*automatic shader build/);
 const unexpectedDownload = async () => { throw new Error('Runtime downloaded before validating the inputs'); };
 await assert.rejects(() => makePlan({ game, update: [], port: unexpectedDownload, dlc, manifest }), /default\.xexp/i);
 await assert.rejects(() => makePlan({

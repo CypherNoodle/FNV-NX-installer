@@ -181,6 +181,9 @@ export async function makePlan({ game, update, port, dlc = [], manifest }) {
   }
   const dlcFiles = await validateDlc(dlc);
   const runtime = pathMap(typeof port === 'function' ? await port() : port);
+  if (!runtime.get('deko3d_glsl.bin')?.size) {
+    throw new Error('The selected files lack deko3d_glsl.bin. Use the automatic shader build or choose a prepared build folder that contains the library.');
+  }
   for (const name of requiredPort) required(runtime, name, 'Port folder');
   const nro = await runtime.get('fnv.nro').read(16, 4);
   const glsl = await runtime.get('deko3d_glsl.bin').read(0, 8);

@@ -1,0 +1,2 @@
+# These runtime files are verified against the exact v1.0 release bytes.
+/release/v1.0/fnv.toml -text

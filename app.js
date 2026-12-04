@@ -16,6 +16,7 @@ for (const [id, group, folder] of [
       ? `${files[0].webkitRelativePath.split('/')[0]} · ${files.length} files`
       : files.map(file => file.name).join(', ');
     if (group === 'dlc') el('clear-dlc').hidden = false;
+    if (group === 'port' && release?.generateShaders) el('clear-port').hidden = false;
     el('error').hidden = true;
   });
 }
@@ -27,6 +28,14 @@ el('clear-dlc').addEventListener('click', () => {
   el('clear-dlc').hidden = true;
 });
 
+el('clear-port').addEventListener('click', () => {
+  delete selected.port;
+  el('port').value = '';
+  el('port-selection').textContent = 'Automatic shader build';
+  el('clear-port').hidden = true;
+  el('error').hidden = true;
+});
+
 function error(message) {
   el('error').textContent = message;
   el('error').hidden = false;
@@ -35,14 +44,15 @@ function error(message) {
 loadRelease().then(current => {
   if (!current) return;
   release = current;
-  el('port').closest('label').hidden = true;
-  el('shader-pick').hidden = release.generateShaders === true;
-  if (selected.port?.id === 'port') delete selected.port;
   if (release.generateShaders) {
-    el('port-instructions').textContent = `FNV-NX ${release.version} will be downloaded. The browser will build the shader library and cache from the selected game.`;
-    el('port-selection').textContent = 'Automatic shader build';
+    el('port-instructions').textContent = `The installer downloads FNV-NX ${release.version} and compiles shaders from your game. You can also choose a prepared build folder with its shader library.`;
+    if (selected.port) el('clear-port').hidden = false;
+    else el('port-selection').textContent = 'Automatic shader build';
     return;
   }
+  el('port').closest('label').hidden = true;
+  el('shader-pick').hidden = false;
+  if (selected.port?.id === 'port') delete selected.port;
   el('port-instructions').textContent = `FNV-NX ${release.version} will be downloaded automatically. Select the locally prepared deko3d GLSL library and, optionally, its DKSH cache and index.`;
   el('port-selection').textContent = 'No shader files selected';
 }).catch(failure => error(failure.message)).finally(() => {
@@ -76,7 +86,7 @@ el('build').addEventListener('click', async () => {
       : directoryFiles(selection.game.files);
     const update = selection.update.id === 'tu' ? await titleUpdateFiles(blobFile(selection.update.files[0]))
       : directoryFiles(selection.update.files);
-    const port = currentRelease ? async () => {
+    const port = selection.port?.id === 'port' ? directoryFiles(selection.port.files) : async () => {
       if (currentRelease.generateShaders) {
         el('status').textContent = `Downloading FNV-NX ${currentRelease.version}…`;
         const runtime = await releaseFiles(currentRelease);
@@ -91,7 +101,7 @@ el('build').addEventListener('click', async () => {
       }
       el('status').textContent = `Downloading FNV-NX ${currentRelease.version}…`;
       return [...await releaseFiles(currentRelease), ...shaders];
-    } : directoryFiles(selection.port.files);
+    };
     const entries = await makePlan({
       manifest, game, update, port,
       dlc: (selection.dlc?.files ?? []).map(file => blobFile(file)),
