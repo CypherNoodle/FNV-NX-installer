@@ -7,7 +7,7 @@ This browser-based installer prepares the Switch SD card layout for [FNV-NX](htt
 1. Open the page in desktop Chrome or Edge. To serve it locally, run `python -m http.server 8000 --bind 127.0.0.1` from this checkout and open [localhost](http://127.0.0.1:8000/).
 2. Select your Xbox 360 ISO or its extracted directory with `default.xex` and `Data/`.
 3. Select your original `tu00000003_00000000` package or the extracted TU5 directory. The installer verifies the three files required by the port and puts them in the expected locations.
-4. Leave **FNV-NX build** on automatic to download the v1.0 installer runtime and compile the shader library and cache from your game in the browser. Compilation can take several minutes. If you already have a prepared kit, choose the folder that directly contains `fnv.nro`, `fnv.toml`, and `deko3d_glsl.bin`. Include the matching `deko3d_shaders.bin` and `deko3d_shaders.bin.idx`, plus `pipeline_list.bin` when available. The standalone v1.0 release and its runtime ZIP contain the executable and settings. The shader library and cache are generated during installation.
+4. For the tested console build with the optimized shaders, download and extract [FNV-NX-v1.0-installer-runtime.zip](https://github.com/CypherNoodle/FNV-NX/releases/download/v1.0/FNV-NX-v1.0-installer-runtime.zip). Under **FNV-NX build**, choose its `switch/fnv-nx` folder. You can leave the build selection on automatic to use the separate installer runtime and compile shaders in the browser. Compilation can take several minutes.
 5. Optionally select your Fallout: New Vegas Xbox 360 DLC packages. Choose the STFS files directly.
 6. Save the ZIP to a drive that supports files larger than 4 GiB, then extract its `switch/` folder to the root of your Switch SD card. Open `switch/fnv-nx/fnv.nro` from the Homebrew Menu in application mode.
 
@@ -36,7 +36,7 @@ In this mode the page downloads and verifies the runtime files and asks the play
 
 The pilot verifies 614 shader containers from the player's `Data/Shaders/shaderpackage.sdp`. With `--runtime-from-nro` it reads the five runtime shaders from the selected release NRO, so no external capture files are needed. The earlier test mode still accepts local runtime capture fixtures. It translates and compiles the shaders in workers, builds the deko3d library and cache, and writes a matching cache index. The page needs only the game and TU5 selections when this mode is enabled. DLC remains optional.
 
-The runtime fixtures stay local. The NRO-backed workflow needs a Switch build with the five runtime shaders embedded as a raw-frame package. The v1.0 release provides that build in its installer runtime ZIP.
+The runtime fixtures stay local. The NRO-backed workflow needs a Switch build with the five runtime shaders embedded as a raw-frame package. The automatic installer serves that build from `release/v1.0/` on GitHub Pages.
 
 ## Credits
 
