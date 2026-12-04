@@ -26,6 +26,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("preview", "upstream", "translator", "header", "shaderpackage", "captures", "variants"):
         parser.add_argument(name, type=Path)
+    parser.add_argument("--runtime-from-nro", action="store_true", help="Read the runtime shaders embedded in the NRO")
     args = parser.parse_args()
     site = Path(__file__).resolve().parents[1]
     preview = args.preview.resolve()
@@ -36,9 +37,9 @@ def main():
     release = preview / "release" / settings["version"]
     tools = preview / "shader-tools"
     copy_selected(site, preview, ["app.js", "index.html", "install.js", "release.js",
-                                  "shader-build.js", "shader-build-worker.js", "shader-index.js"])
+                                  "shader-build.js", "shader-build-worker.js", "shader-dictionary.js", "shader-index.js"])
     copy_selected(args.upstream, tools, ["glsl_worker.js", "uam_worker.js", "LICENSE", "NOTICES.md"])
-    copy_selected(args.upstream / "lib", tools / "lib", ["build.js", "chain.js", "cpdb.js", "glsl_job.js", "package.js",
+    copy_selected(args.upstream / "lib", tools / "lib", ["build.js", "chain.js", "cpdb.js", "glsl_job.js", "nro.js", "package.js",
                   "pool.js", "py.js", "sources.js", "uam.js", "variants.js", "xex.js", "xexp.js", "zstd.js"])
     copy_selected(args.upstream / "wasm", tools / "wasm",
                   [base + suffix for base in ("dxc_web", "spirv_cross", "uam", "zstd") for suffix in (".mjs", ".wasm")])
@@ -62,18 +63,24 @@ def main():
         "file": "Data/Shaders/shaderpackage.sdp", "offset": 0, "stored": len(disc_bytes),
         "size": len(disc_bytes), "codec": "raw", "containers": containers,
     }]}
-    runtime = release / "runtime"
-    copy_selected(args.captures, runtime, sorted(RUNTIME))
-    sources["runtime"] = [
-        {"name": name, "sha256": hashlib.sha256((runtime / name).read_bytes()).hexdigest()}
-        for name in sorted(RUNTIME)
-    ]
+    if args.runtime_from_nro:
+        if (release / "runtime").exists():
+            raise ValueError("Stage the NRO-backed mode in a fresh preview without runtime fixtures")
+        sources["runtimeFromNro"] = sorted(name[:3] + name[3:-4].upper() for name in RUNTIME)
+    else:
+        runtime = release / "runtime"
+        copy_selected(args.captures, runtime, sorted(RUNTIME))
+        sources["runtime"] = [
+            {"name": name, "sha256": hashlib.sha256((runtime / name).read_bytes()).hexdigest()}
+            for name in sorted(RUNTIME)
+        ]
     (release / "shader-sources.json").write_text(json.dumps(sources, separators=(",", ":")), encoding="utf-8")
     shutil.copyfile(args.header, release / "shader_common.h")
     shutil.copyfile(args.variants, release / "variants.txt")
     settings["generateShaders"] = True
     manifest.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
-    print(f"Staged {len(containers)} disc shaders and {len(RUNTIME)} local runtime fixtures in {preview}")
+    runtime_mode = "from the NRO" if args.runtime_from_nro else "from local fixtures"
+    print(f"Staged {len(containers)} disc shaders and {len(RUNTIME)} runtime shaders {runtime_mode} in {preview}")
 
 
 if __name__ == "__main__":

@@ -34,9 +34,9 @@ In this mode the page downloads and verifies the runtime files and asks the play
 
 `test/stage-shader-pilot.py` extends the staged preview with the reNut WebAssembly tools, FNV-NX's matching translator and header, and a shader source manifest. Run it with `--help` for the staging arguments.
 
-The pilot verifies 614 shader containers from the player's `Data/Shaders/shaderpackage.sdp` and uses five local runtime capture fixtures. It translates and compiles the shaders in workers, builds the deko3d library and cache, and writes a matching cache index. The page needs only the game and TU5 selections when this mode is enabled. DLC remains optional.
+The pilot verifies 614 shader containers from the player's `Data/Shaders/shaderpackage.sdp`. With `--runtime-from-nro` it reads the five runtime shaders from the selected release NRO, so no external capture files are needed. The earlier test mode still accepts local runtime capture fixtures. It translates and compiles the shaders in workers, builds the deko3d library and cache, and writes a matching cache index. The page needs only the game and TU5 selections when this mode is enabled. DLC remains optional.
 
-The pilot's runtime fixtures stay local. The distribution workflow needs a Switch build that includes the five runtime shaders before the installer can publish this mode. The current v1.0 draft contains the tested Switch runtime and instructions for using the existing shader kit.
+The pilot's runtime fixtures stay local. The NRO-backed workflow needs a Switch build with the five runtime shaders embedded as a raw-frame package. The v1.0 draft contains the tested Switch runtime and instructions for using the existing shader kit.
 
 ## Credits
 

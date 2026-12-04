@@ -79,7 +79,8 @@ el('build').addEventListener('click', async () => {
         el('status').textContent = `Downloading FNV-NX ${currentRelease.version}…`;
         const runtime = await releaseFiles(currentRelease);
         const { generateShaderFiles } = await import('./shader-build.js');
-        const shaders = await generateShaderFiles(game, currentRelease.version, status => { el('status').textContent = status; });
+        const shaders = await generateShaderFiles(game, currentRelease.version, runtime.find(file => file.path === 'fnv.nro'),
+                                                  status => { el('status').textContent = status; });
         return [...runtime, ...shaders];
       }
       const shaders = selection.port.files.map(file => blobFile(file));
