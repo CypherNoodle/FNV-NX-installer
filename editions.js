@@ -4,6 +4,12 @@ export const updateFiles = ['default.xexp', 'Update.bsa', 'Update.esm'];
 const updateBsa = '520881b798a37b31505a2af751f0739b3f3ff8d729621360b71b9d2ef88df5a7';
 
 export const editions = new Map(Object.entries({
+  '28D1E279': {
+    language: 'Italian',
+    experimental: true,
+    updateVersion: '0.0.5.x',
+    updatePackage: 'tu00000006_00000000',
+  },
   '4AC955AA': {
     language: 'Spanish',
     updateVersion: '0.0.5.3',

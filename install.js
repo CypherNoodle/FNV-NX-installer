@@ -43,6 +43,37 @@ const localizedFiles = new Map([
   }],
 ]);
 
+async function verifyExperimentalUpdate(patch, disc) {
+  const invalid = () => new Error('The Italian TU5 patch does not match this disc. Use Media ID 28D1E279 and its tu00000006_00000000 update.');
+  const data = await readForVerification(required(patch, 'default.xexp', 'TU5'), 16 * 1024 ** 2);
+  if (data.length < 24 || ascii(data.subarray(0, 4)) !== 'XEX2') throw invalid();
+  const header = viewOf(data);
+  const end = 24 + 8 * header.getUint32(20);
+  if (end > data.length) throw invalid();
+  let delta;
+  for (let at = 24; at < end; at += 8) {
+    if (header.getUint32(at) === 0x000005ff) {
+      delta = header.getUint32(at + 4);
+      break;
+    }
+  }
+  if (!delta || delta < end || delta + 0x4c > data.length) throw invalid();
+  const size = header.getUint32(delta);
+  const target = header.getUint32(delta + 4);
+  if (size < 0x4c || delta + size > data.length || (target >>> 8) !== 5 ||
+      header.getUint32(delta + 8) !== disc.sourceVersion) throw invalid();
+  // XEX delta descriptors identify their source by the SHA-1 of its RSA signature.
+  const source = new Uint8Array(await crypto.subtle.digest('SHA-1', disc.sourceSignature));
+  if (!source.every((byte, i) => byte === data[delta + 12 + i])) throw invalid();
+  const checks = [['Update.bsa', ['BSA\0']], ['Update.esm', ['TES4', '4SET']]];
+  for (const [name, magic] of checks) {
+    const file = required(patch, name, 'TU5');
+    if (file.size < 24 || file.size > 16 * 1024 ** 2 || !magic.includes(ascii(await file.read(0, 4))))
+      throw new Error(`Invalid or truncated Italian TU5 file: ${name}.`);
+  }
+  return `0.0.5.${target & 0xff}`;
+}
+
 export function blobFile(blob, path = blob.name) {
   return { path, size: blob.size, read: async (offset, size) =>
     new Uint8Array(await blob.slice(offset, offset + size).arrayBuffer()) };
@@ -111,6 +142,12 @@ async function identifyEdition(file) {
   const mediaId = header.getUint32(execution).toString(16).toUpperCase().padStart(8, '0');
   const edition = editions.get(mediaId);
   if (!edition) throw new Error(`Media ID ${mediaId} is unsupported. Supported Media IDs: ${[...editions.keys()].join(', ')}.`);
+  if (edition.experimental) {
+    const signature = header.getUint32(16) + 8;
+    if (signature < end || signature + 256 > bytes.length) throw invalid();
+    return { mediaId, ...edition, sourceSignature: bytes.slice(signature, signature + 256),
+      sourceVersion: header.getUint32(execution + 4) };
+  }
   if (await sha256(bytes) !== edition.xexHash) {
     throw new Error(`default.xex does not match the supported disc executable for Media ID ${mediaId}.`);
   }
@@ -184,7 +221,7 @@ async function validateDlc(dlc) {
 export async function makePlan({ game, update, port, dlc = [], manifest, onEdition }) {
   const disc = pathMap(game);
   const edition = await identifyEdition(required(disc, 'default.xex', 'Game'));
-  onEdition?.(edition);
+  if (!edition.experimental) onEdition?.(edition);
   const missing = Object.keys(manifest).filter(name => !disc.get(name.toLowerCase())?.size);
   if (missing.length) throw new Error(`Game files are missing or empty (${missing.length}): ${missing.slice(0, 8).join(', ')}.`);
   const mismatches = [];
@@ -202,11 +239,16 @@ export async function makePlan({ game, update, port, dlc = [], manifest, onEditi
   }
   if (mismatches.length) throw new Error(`Game files do not match this build (${mismatches.length}): ${mismatches.slice(0, 8).join(', ')}.`);
   const patch = pathMap(update);
-  for (const name of updateFiles) {
-    const file = required(patch, name, 'TU5');
-    const bytes = await readForVerification(file, 16 * 1024 ** 2);
-    if (await sha256(bytes) !== edition.updateHashes[name]) {
-      throw new Error(`${name} does not match TU5 for Media ID ${edition.mediaId}. Choose ${edition.updatePackage} (${edition.updateVersion}) or its extracted files.`);
+  if (edition.experimental) {
+    edition.updateVersion = await verifyExperimentalUpdate(patch, edition);
+    onEdition?.(edition);
+  } else {
+    for (const name of updateFiles) {
+      const file = required(patch, name, 'TU5');
+      const bytes = await readForVerification(file, 16 * 1024 ** 2);
+      if (await sha256(bytes) !== edition.updateHashes[name]) {
+        throw new Error(`${name} does not match TU5 for Media ID ${edition.mediaId}. Choose ${edition.updatePackage} (${edition.updateVersion}) or its extracted files.`);
+      }
     }
   }
   const dlcFiles = await validateDlc(dlc);
