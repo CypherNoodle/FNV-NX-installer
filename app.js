@@ -1,5 +1,5 @@
 import { blobFile, directoryFiles, discFiles, makePlan, packageSize, titleUpdateFiles, writePackage } from './install.js';
-import { loadRelease, releaseFiles, shaderFiles } from './release.js';
+import { bundlesShaders, loadRelease, releaseFiles, shaderFiles } from './release.js';
 import { editions } from './editions.js';
 
 const el = (id) => document.getElementById(id);
@@ -20,7 +20,7 @@ for (const [id, group, folder] of [
       : files.map(file => file.name).join(', ');
     if (group === 'dlc') el('clear-dlc').hidden = false;
     if (group === 'game') el('game-edition').hidden = true;
-    if (group === 'port' && release?.generateShaders) el('clear-port').hidden = false;
+    if (group === 'port' && (release?.generateShaders || bundlesShaders(release))) el('clear-port').hidden = false;
     el('error').hidden = true;
   });
 }
@@ -35,7 +35,7 @@ el('clear-dlc').addEventListener('click', () => {
 el('clear-port').addEventListener('click', () => {
   delete selected.port;
   el('port').value = '';
-  el('port-selection').textContent = 'Automatic shader build';
+  el('port-selection').textContent = bundlesShaders(release) ? 'Automatic release download' : 'Automatic shader build';
   el('clear-port').hidden = true;
   el('error').hidden = true;
 });
@@ -48,6 +48,12 @@ function error(message) {
 loadRelease().then(current => {
   if (!current) return;
   release = current;
+  if (bundlesShaders(release)) {
+    el('port-instructions').textContent = `The installer downloads FNV-NX ${release.version} and its optimized shader cache. You can also select an extracted build folder.`;
+    if (selected.port) el('clear-port').hidden = false;
+    else el('port-selection').textContent = 'Automatic release download';
+    return;
+  }
   if (release.generateShaders) {
     el('port-instructions').textContent = `The installer downloads FNV-NX ${release.version} and compiles shaders from your game. You can also choose a prepared build folder with its shader library.`;
     if (selected.port) el('clear-port').hidden = false;
@@ -67,7 +73,8 @@ el('build').addEventListener('click', async () => {
   el('error').hidden = true;
   const selection = { ...selected };
   const currentRelease = release;
-  const required = currentRelease?.generateShaders ? ['game', 'update'] : ['game', 'update', 'port'];
+  const required = (currentRelease?.generateShaders || bundlesShaders(currentRelease))
+    ? ['game', 'update'] : ['game', 'update', 'port'];
   const missing = required.filter(group => !selection[group])
     .map(group => group === 'port' ? (currentRelease ? 'shader files' : 'build folder') : group);
   if (missing.length) return error(`Choose the ${missing.join(', ')} before creating the ZIP.`);
@@ -93,6 +100,10 @@ el('build').addEventListener('click', async () => {
     const port = selection.port?.id === 'port' ? directoryFiles(selection.port.files) : async ({ mediaId }) => {
       if (!(currentRelease.mediaIds ?? [currentRelease.target.split('-')[1]]).includes(mediaId)) {
         throw new Error(`The automatic build does not support Media ID ${mediaId}. Select a compatible build folder.`);
+      }
+      if (bundlesShaders(currentRelease)) {
+        el('status').textContent = `Downloading FNV-NX ${currentRelease.version} and its shader cache…`;
+        return releaseFiles(currentRelease);
       }
       if (currentRelease.generateShaders) {
         el('status').textContent = `Downloading FNV-NX ${currentRelease.version}…`;
