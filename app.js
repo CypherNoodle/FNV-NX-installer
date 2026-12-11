@@ -49,6 +49,10 @@ loadRelease().then(current => {
   if (!current) return;
   release = current;
   if (bundlesShaders(release)) {
+    const download = el('release-download');
+    const version = encodeURIComponent(release.version);
+    download.href = `https://github.com/CypherNoodle/FNV-NX/releases/download/${version}/FNV-NX-${version}-installer-runtime.zip`;
+    download.textContent = `Download the complete ${release.version} Switch build`;
     el('port-instructions').textContent = `The installer downloads FNV-NX ${release.version} and its optimized shader cache. You can also select an extracted build folder.`;
     if (selected.port) el('clear-port').hidden = false;
     else el('port-selection').textContent = 'Automatic release download';
