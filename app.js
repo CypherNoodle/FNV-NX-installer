@@ -127,7 +127,7 @@ el('build').addEventListener('click', async () => {
     const entries = await makePlan({
       manifest, game, update, port,
       onEdition: ({ language, mediaId, updateVersion, updatePackage, experimental }) => {
-        el('game-edition').textContent = `${language}${experimental ? ' (experimental, untested on Switch)' : ''} · Media ID ${mediaId} · TU5 ${updateVersion} (${updatePackage})`;
+        el('game-edition').textContent = `${language}${experimental ? ' (experimental)' : ''} · Media ID ${mediaId} · TU5 ${updateVersion} (${updatePackage})`;
         el('game-edition').hidden = false;
       },
       dlc: (selection.dlc?.files ?? []).map(file => blobFile(file)),

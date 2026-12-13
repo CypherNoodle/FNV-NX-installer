@@ -10,9 +10,7 @@ This browser-based installer prepares the Switch SD card layout for [FNV-NX](htt
 
 All three editions share Title ID `425307E0` and the same runtime. ReXGlue produces the same patched image byte for byte for the three validated disc and update pairs. The installer preserves the French disc's text and voice files. Use French DLC packages for French expansion dialogue and text.
 
-Italian Media ID `28D1E279` is experimental. Use `tu00000006_00000000` or its extracted files. The installer checks that the TU5 patch targets the selected disc and checks the format of the companion update files. The resulting package still needs a Switch test before this edition can be listed as validated.
-
-Italian Media ID `28D1E279` is experimental. Use `tu00000006_00000000` or its extracted files. The installer checks that the TU5 patch targets the selected disc and checks the format of the companion update files. The resulting package still needs a Switch test before this edition can be listed as validated.
+Italian Media ID `28D1E279` is experimental. Use `tu00000006_00000000` or its extracted files. The installer checks that the TU5 patch targets the selected disc and checks the format of the companion update files. Use the original 19,928-byte `Fallout.ini` without editing it. A Switch user reported successful gameplay with a 19,929-byte padded copy, which remains supported.
 
 ## Prepare the SD card
 

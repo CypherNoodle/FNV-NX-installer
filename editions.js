@@ -6,6 +6,8 @@ const updateBsa = '520881b798a37b31505a2af751f0739b3f3ff8d729621360b71b9d2ef88df
 export const editions = new Map(Object.entries({
   '28D1E279': {
     language: 'Italian',
+    // Original disc and previously accepted copies padded by one byte.
+    fileSizes: { 'Fallout.ini': [19928, 19929] },
     experimental: true,
     updateVersion: '0.0.5.x',
     updatePackage: 'tu00000006_00000000',

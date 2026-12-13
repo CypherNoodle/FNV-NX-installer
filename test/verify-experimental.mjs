@@ -47,6 +47,21 @@ assert.equal(edition.experimental, true);
 assert.equal(edition.updateVersion, '0.0.5.6');
 assert(plan.some(entry => entry.path.endsWith('/update/Update.esm')));
 
+const withIni = bytes => makePlan({
+  ...args, game: [...args.game, file('Fallout.ini', bytes)],
+  manifest: { ...args.manifest, 'Fallout.ini': 19929 },
+});
+for (const size of [19928, 19929]) {
+  const ini = new Uint8Array(size).fill(32);
+  const entries = await withIni(ini);
+  const saved = entries.find(entry => entry.path.endsWith('/game_root/Fallout.ini'));
+  assert.equal(saved.size, size);
+  assert.deepEqual(await saved.read(0, size), ini);
+}
+for (const size of [19927, 19930]) {
+  await assert.rejects(() => withIni(new Uint8Array(size)), /Fallout.ini .*expected 19928 or 19929/);
+}
+
 const mismatched = patch.slice();
 mismatched[0x4c] ^= 1;
 await assert.rejects(() => makePlan({ ...args, update: [file('default.xexp', mismatched), ...update.slice(1)] }),

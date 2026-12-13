@@ -228,13 +228,14 @@ export async function makePlan({ game, update, port, dlc = [], manifest, onEditi
   for (const [name, referenceSize] of Object.entries(manifest)) {
     const file = disc.get(name.toLowerCase());
     const size = edition.fileSizes?.[name] ?? referenceSize;
-    if (file.size === size) continue;
+    const allowed = Array.isArray(size) ? size : [size];
+    if (allowed.includes(file.size)) continue;
     if (localizedFiles.has(name)) {
       const validate = localizedFiles.get(name);
       if (!validate || await validate(file)) continue;
       mismatches.push(`${name} (unrecognized or truncated file)`);
     } else {
-      mismatches.push(`${name} (found ${file.size} bytes, expected ${size})`);
+      mismatches.push(`${name} (found ${file.size} bytes, expected ${allowed.join(' or ')})`);
     }
   }
   if (mismatches.length) throw new Error(`Game files do not match this build (${mismatches.length}): ${mismatches.slice(0, 8).join(', ')}.`);
