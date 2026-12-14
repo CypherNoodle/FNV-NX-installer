@@ -17,7 +17,7 @@ Italian Media ID `28D1E279` is experimental. Use `tu00000006_00000000` or its ex
 1. Open the page in desktop Chrome or Edge. To serve it locally, run `python -m http.server 8000 --bind 127.0.0.1` from this checkout and open [localhost](http://127.0.0.1:8000/).
 2. Select your Xbox 360 ISO or its extracted directory with `default.xex` and `Data/`.
 3. Select the original TU5 package from the table or its extracted directory. The installer verifies all three required files against the detected disc. Package names alone do not identify the update version.
-4. For the tested console build with the optimized shaders, download and extract [FNV-NX-v1.1-installer-runtime.zip](https://github.com/CypherNoodle/FNV-NX/releases/download/v1.1/FNV-NX-v1.1-installer-runtime.zip). Under **FNV-NX build**, choose its `switch/fnv-nx` folder. Leave the build selection on automatic to download the same runtime and optimized shader caches. The installer verifies every downloaded file before writing the SD ZIP. LSFG requires your own compatible Lossless.dll in switch/fnv-nx/lsfg/.
+4. For the tested console build with the optimized shaders, download and extract [FNV-NX-v1.2-installer-runtime.zip](https://github.com/CypherNoodle/FNV-NX/releases/download/v1.2/FNV-NX-v1.2-installer-runtime.zip). Under **FNV-NX build**, choose its `switch/fnv-nx` folder. Leave the build selection on automatic to download the same runtime and optimized shader caches. The installer verifies every downloaded file before writing the SD ZIP. LSFG requires your own compatible Lossless.dll in switch/fnv-nx/lsfg/.
 5. Optionally select your Fallout: New Vegas Xbox 360 DLC packages. Choose the STFS files directly.
 6. Save the ZIP to a drive that supports files larger than 4 GiB, then extract its `switch/` folder to the root of your Switch SD card. Open `switch/fnv-nx/fnv.nro` from the Homebrew Menu in application mode.
 
@@ -48,7 +48,7 @@ In this mode the page downloads and verifies the runtime files and asks the play
 
 The pilot verifies 614 shader containers from the player's `Data/Shaders/shaderpackage.sdp`. With `--runtime-from-nro` it reads the five runtime shaders from the selected release NRO, so no external capture files are needed. The earlier test mode still accepts local runtime capture fixtures. It translates and compiles the shaders in workers, builds the deko3d library and cache, and writes a matching cache index. The page needs only the game and TU5 selections when this mode is enabled. DLC remains optional.
 
-The experimental browser shader workflow used the v1.0 NRO with embedded runtime shaders. Automatic v1.1 installs download the verified release shader caches from GitHub Pages.
+The experimental browser shader workflow used the v1.0 NRO with embedded runtime shaders. Automatic v1.2 installs download the verified release shader caches from GitHub Pages.
 
 ## Credits
 

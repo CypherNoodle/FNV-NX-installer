@@ -46,7 +46,7 @@ if (releaseArg) {
   const runtime = await releaseFiles(release, fetchFile);
   assert.equal(runtime.filter(file => file.path === 'fnv.nro').length, 1);
   await assert.rejects(() => releaseFiles(release, () => new Response(new Uint8Array([1]))), /failed verification/);
-  port = [...port.filter(file => shaderFiles.includes(file.path.toLowerCase())), ...runtime];
+  port = [...port.filter(file => shaderFiles.includes(file.path.toLowerCase()) && !runtime.some(item => item.path === file.path.toLowerCase())), ...runtime];
 }
 const manifest = JSON.parse(await readFile(new URL('../game-files.json', import.meta.url), 'utf8'));
 const dlc = dlcs ? await directory(dlcs) : [];
@@ -64,6 +64,9 @@ assert(paths.includes('switch/fnv-nx/update/Update.bsa'));
 assert(paths.includes('switch/fnv-nx/update/Update.esm'));
 assert.equal(paths.filter(path => path.startsWith('switch/fnv-nx/dlc/')).length, dlc.length);
 assert(paths.includes('switch/fnv-nx/cache/vfs_index_game_root.bin'));
+if (port.some(file => file.path === 'cache/startup_reads.bin')) {
+  assert.equal(paths.filter(path => path === 'switch/fnv-nx/cache/startup_reads.bin').length, 1);
+}
 await assert.rejects(() => makePlan({ game: game.filter(file => file.path !== 'default.xex'), update, port, dlc, manifest }), /default\.xex/i);
 const localizedNames = [
   'Data/CreditsWacky.txt', 'Data/credits.txt', 'Data/final_master_xml.dat',

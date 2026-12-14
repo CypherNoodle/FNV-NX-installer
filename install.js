@@ -7,7 +7,7 @@ import { editions, titleId, updateFiles } from './editions.js';
 const root = 'switch/fnv-nx';
 const gib = 1024 ** 3;
 const requiredPort = ['fnv.nro', 'fnv.toml', 'deko3d_glsl.bin'];
-const knownPort = [...requiredPort, 'deko3d_shaders.bin', 'deko3d_shaders.bin.idx', 'pipeline_list.bin'];
+const knownPort = [...requiredPort, 'deko3d_shaders.bin', 'deko3d_shaders.bin.idx', 'pipeline_list.bin', 'cache/startup_reads.bin'];
 const cacheTag = 'uam110-sw8-bnx4\0';
 const ascii = (bytes) => String.fromCharCode(...bytes);
 const viewOf = (bytes) => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

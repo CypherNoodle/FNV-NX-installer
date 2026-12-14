@@ -2,7 +2,7 @@ import { blobFile } from './install.js';
 
 const manifestURL = './release/manifest.json';
 export const shaderFiles = ['deko3d_glsl.bin', 'deko3d_shaders.bin', 'deko3d_shaders.bin.idx'];
-const runtimeFiles = ['fnv.nro', 'fnv.toml', 'pipeline_list.bin'];
+const runtimeFiles = ['fnv.nro', 'fnv.toml', 'pipeline_list.bin', 'cache/startup_reads.bin'];
 const requiredRuntime = runtimeFiles.slice(0, 2);
 const releaseNames = [...runtimeFiles, ...shaderFiles];
 

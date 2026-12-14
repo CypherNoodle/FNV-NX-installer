@@ -7,22 +7,12 @@
     "78FF7252",
     "28D1E279"
   ],
-  "version": "v1.1",
+  "version": "v1.2",
   "files": [
     {
-      "name": "fnv.nro",
-      "size": 99810424,
-      "sha256": "dd2afbfe8ca52cb1a2df470b756a2f82aaee63475c9c8c86a6a529d4756905dd"
-    },
-    {
-      "name": "fnv.toml",
-      "size": 6673,
-      "sha256": "a9174296fc718c7c4895d811e901e1b49735041fa8980c93e3ddc826df7ef508"
-    },
-    {
-      "name": "pipeline_list.bin",
-      "size": 4297146,
-      "sha256": "90809785033c2e1b9926705f8a8763ad3a059285c47405b2f3b0af12427a8951"
+      "name": "cache/startup_reads.bin",
+      "size": 768,
+      "sha256": "339c70bd6287a7b6a1e89218e3a9350d6302ad061fdacd874897f62686b092c6"
     },
     {
       "name": "deko3d_glsl.bin",
@@ -31,14 +21,29 @@
     },
     {
       "name": "deko3d_shaders.bin",
-      "size": 192887676,
-      "sha256": "fc11e6f1e5da216ab34c6fc6eb45760dc0e3ae2f9eb8c0e242ccd3ffe94fb2de",
+      "size": 192872060,
+      "sha256": "3b4123a5cf9e4b74a89e2be7dc81596a9a6df459729989fd6dac9110be2a9e30",
       "gzip": true
     },
     {
       "name": "deko3d_shaders.bin.idx",
       "size": 131968,
-      "sha256": "f29b930cde38c574e06acb1ca1a44c23c535ec8200a5018de2374c8cc609dfc6"
+      "sha256": "f1995dc595798a26d6daf5c59b6c65d2b89bdba104783bd97039bcbee55079be"
+    },
+    {
+      "name": "fnv.nro",
+      "size": 99892344,
+      "sha256": "2133fbb67b839e397451b396a8491368bcfea190362d39aef0928553f6c6c8a8"
+    },
+    {
+      "name": "fnv.toml",
+      "size": 5031,
+      "sha256": "fd591b114d252e280017ba6158e8197593595279ec80a430c3746a69de52ba63"
+    },
+    {
+      "name": "pipeline_list.bin",
+      "size": 4297146,
+      "sha256": "90809785033c2e1b9926705f8a8763ad3a059285c47405b2f3b0af12427a8951"
     }
   ],
   "generateShaders": false
