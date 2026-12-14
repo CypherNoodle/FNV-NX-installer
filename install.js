@@ -2,7 +2,7 @@ import { listXiso } from './lib/xiso.js';
 import { readStfs } from './lib/stfs.js';
 import { VfsIndex } from './lib/vfs_index.js';
 import { ZipWriter, zipSize } from './lib/zip.js';
-import { editions, titleId, updateFiles } from './editions.js';
+import { editions, titleId, updateFiles } from './editions.js?v=1.2.1';
 
 const root = 'switch/fnv-nx';
 const gib = 1024 ** 3;

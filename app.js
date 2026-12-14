@@ -1,6 +1,6 @@
-import { blobFile, directoryFiles, discFiles, makePlan, packageSize, titleUpdateFiles, writePackage } from './install.js';
-import { bundlesShaders, loadRelease, releaseFiles, shaderFiles } from './release.js';
-import { editions } from './editions.js';
+import { blobFile, directoryFiles, discFiles, makePlan, packageSize, titleUpdateFiles, writePackage } from './install.js?v=1.2.1';
+import { bundlesShaders, loadRelease, releaseFiles, shaderFiles } from './release.js?v=1.2.1';
+import { editions } from './editions.js?v=1.2.1';
 
 const el = (id) => document.getElementById(id);
 el('supported-media').textContent = [...editions.keys()].join(' · ');
