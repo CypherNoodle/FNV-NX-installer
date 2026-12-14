@@ -10,14 +10,14 @@ This browser-based installer prepares the Switch SD card layout for [FNV-NX](htt
 
 All three editions share Title ID `425307E0` and the same runtime. ReXGlue produces the same patched image byte for byte for the three validated disc and update pairs. The installer preserves the French disc's text and voice files. Use French DLC packages for French expansion dialogue and text.
 
-Italian Media ID `28D1E279` is experimental. Use `tu00000006_00000000` or its extracted files. The installer checks that the TU5 patch targets the selected disc and checks the format of the companion update files. Use the original 19,928-byte `Fallout.ini` without editing it. A Switch user reported successful gameplay with a 19,929-byte padded copy, which remains supported.
+A community member confirmed Italian Media ID `28D1E279` on Switch. Use `tu00000006_00000000` or its extracted files. The installer checks that the TU5 patch targets the selected disc and checks the format of the companion update files. Use the original 19,928-byte `Fallout.ini` without editing it. A Switch user reported successful gameplay with a 19,929-byte padded copy, which remains supported.
 
 ## Prepare the SD card
 
 1. Open the page in desktop Chrome or Edge. To serve it locally, run `python -m http.server 8000 --bind 127.0.0.1` from this checkout and open [localhost](http://127.0.0.1:8000/).
 2. Select your Xbox 360 ISO or its extracted directory with `default.xex` and `Data/`.
 3. Select the original TU5 package from the table or its extracted directory. The installer verifies all three required files against the detected disc. Package names alone do not identify the update version.
-4. For the tested console build with the optimized shaders, download and extract [FNV-NX-v1.2-installer-runtime.zip](https://github.com/CypherNoodle/FNV-NX/releases/download/v1.2/FNV-NX-v1.2-installer-runtime.zip). Under **FNV-NX build**, choose its `switch/fnv-nx` folder. Leave the build selection on automatic to download the same runtime and optimized shader caches. The installer verifies every downloaded file before writing the SD ZIP. LSFG requires your own compatible Lossless.dll in switch/fnv-nx/lsfg/.
+4. **v1.2 includes new shaders.** When upgrading manually, copy all seven files from `switch/fnv-nx/`, including the shader cache, its matching index and the startup plan in `cache/`. Updating only the NRO and TOML leaves the old shaders in place. For the tested console build with the optimized shaders, download and extract [FNV-NX-v1.2-installer-runtime.zip](https://github.com/CypherNoodle/FNV-NX/releases/download/v1.2/FNV-NX-v1.2-installer-runtime.zip). Under **FNV-NX build**, choose its `switch/fnv-nx` folder. Leave the build selection on automatic to download the same runtime and optimized shader caches. The installer verifies every downloaded file before writing the SD ZIP. LSFG requires your own compatible Lossless.dll in switch/fnv-nx/lsfg/.
 5. Optionally select your Fallout: New Vegas Xbox 360 DLC packages. Choose the STFS files directly.
 6. Save the ZIP to a drive that supports files larger than 4 GiB, then extract its `switch/` folder to the root of your Switch SD card. Open `switch/fnv-nx/fnv.nro` from the Homebrew Menu in application mode.
 

@@ -8,7 +8,7 @@ export const editions = new Map(Object.entries({
     language: 'Italian',
     // Original disc and previously accepted copies padded by one byte.
     fileSizes: { 'Fallout.ini': [19928, 19929] },
-    experimental: true,
+    verifySourceSignature: true,
     updateVersion: '0.0.5.x',
     updatePackage: 'tu00000006_00000000',
   },

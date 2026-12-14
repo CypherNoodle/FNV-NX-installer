@@ -43,7 +43,7 @@ const localizedFiles = new Map([
   }],
 ]);
 
-async function verifyExperimentalUpdate(patch, disc) {
+async function verifySignedDiscUpdate(patch, disc) {
   const invalid = () => new Error('The Italian TU5 patch does not match this disc. Use Media ID 28D1E279 and its tu00000006_00000000 update.');
   const data = await readForVerification(required(patch, 'default.xexp', 'TU5'), 16 * 1024 ** 2);
   if (data.length < 24 || ascii(data.subarray(0, 4)) !== 'XEX2') throw invalid();
@@ -142,7 +142,7 @@ async function identifyEdition(file) {
   const mediaId = header.getUint32(execution).toString(16).toUpperCase().padStart(8, '0');
   const edition = editions.get(mediaId);
   if (!edition) throw new Error(`Media ID ${mediaId} is unsupported. Supported Media IDs: ${[...editions.keys()].join(', ')}.`);
-  if (edition.experimental) {
+  if (edition.verifySourceSignature) {
     const signature = header.getUint32(16) + 8;
     if (signature < end || signature + 256 > bytes.length) throw invalid();
     return { mediaId, ...edition, sourceSignature: bytes.slice(signature, signature + 256),
@@ -221,7 +221,7 @@ async function validateDlc(dlc) {
 export async function makePlan({ game, update, port, dlc = [], manifest, onEdition }) {
   const disc = pathMap(game);
   const edition = await identifyEdition(required(disc, 'default.xex', 'Game'));
-  if (!edition.experimental) onEdition?.(edition);
+  if (!edition.verifySourceSignature) onEdition?.(edition);
   const missing = Object.keys(manifest).filter(name => !disc.get(name.toLowerCase())?.size);
   if (missing.length) throw new Error(`Game files are missing or empty (${missing.length}): ${missing.slice(0, 8).join(', ')}.`);
   const mismatches = [];
@@ -240,8 +240,8 @@ export async function makePlan({ game, update, port, dlc = [], manifest, onEditi
   }
   if (mismatches.length) throw new Error(`Game files do not match this build (${mismatches.length}): ${mismatches.slice(0, 8).join(', ')}.`);
   const patch = pathMap(update);
-  if (edition.experimental) {
-    edition.updateVersion = await verifyExperimentalUpdate(patch, edition);
+  if (edition.verifySourceSignature) {
+    edition.updateVersion = await verifySignedDiscUpdate(patch, edition);
     onEdition?.(edition);
   } else {
     for (const name of updateFiles) {

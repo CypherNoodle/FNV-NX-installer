@@ -43,7 +43,8 @@ const args = {
   onEdition: value => { edition = value; },
 };
 const plan = await makePlan(args);
-assert.equal(edition.experimental, true);
+assert.equal(edition.verifySourceSignature, true);
+assert.ok(!edition.experimental);
 assert.equal(edition.updateVersion, '0.0.5.6');
 assert(plan.some(entry => entry.path.endsWith('/update/Update.esm')));
 
@@ -66,4 +67,4 @@ const mismatched = patch.slice();
 mismatched[0x4c] ^= 1;
 await assert.rejects(() => makePlan({ ...args, update: [file('default.xexp', mismatched), ...update.slice(1)] }),
   /does not match this disc/);
-console.log('Experimental Italian flow accepts a matching patch and rejects a mismatched source signature.');
+console.log('Italian installer accepts a matching patch and rejects a mismatched source signature.');

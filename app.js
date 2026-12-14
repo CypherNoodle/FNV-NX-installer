@@ -3,8 +3,7 @@ import { bundlesShaders, loadRelease, releaseFiles, shaderFiles } from './releas
 import { editions } from './editions.js';
 
 const el = (id) => document.getElementById(id);
-el('supported-media').textContent = [...editions].map(([id, edition]) =>
-  edition.experimental ? `${id} (experimental)` : id).join(' · ');
+el('supported-media').textContent = [...editions.keys()].join(' · ');
 const selected = {};
 let release;
 for (const [id, group, folder] of [
@@ -126,8 +125,8 @@ el('build').addEventListener('click', async () => {
     };
     const entries = await makePlan({
       manifest, game, update, port,
-      onEdition: ({ language, mediaId, updateVersion, updatePackage, experimental }) => {
-        el('game-edition').textContent = `${language}${experimental ? ' (experimental)' : ''} · Media ID ${mediaId} · TU5 ${updateVersion} (${updatePackage})`;
+      onEdition: ({ language, mediaId, updateVersion, updatePackage }) => {
+        el('game-edition').textContent = `${language} · Media ID ${mediaId} · TU5 ${updateVersion} (${updatePackage})`;
         el('game-edition').hidden = false;
       },
       dlc: (selection.dlc?.files ?? []).map(file => blobFile(file)),
