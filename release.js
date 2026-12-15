@@ -1,4 +1,4 @@
-import { blobFile } from './install.js?v=1.2.1';
+import { blobFile } from './install.js';
 
 const manifestURL = './release/manifest.json';
 export const shaderFiles = ['deko3d_glsl.bin', 'deko3d_shaders.bin', 'deko3d_shaders.bin.idx'];
