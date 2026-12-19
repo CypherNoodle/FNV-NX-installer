@@ -1,10 +1,10 @@
-import { blobFile } from './install.js';
+import { blobFile, makoFiles } from './install.js?v=1.3';
 
 const manifestURL = './release/manifest.json';
 export const shaderFiles = ['deko3d_glsl.bin', 'deko3d_shaders.bin', 'deko3d_shaders.bin.idx'];
 const runtimeFiles = ['fnv.nro', 'fnv.toml', 'pipeline_list.bin', 'cache/startup_reads.bin'];
 const requiredRuntime = runtimeFiles.slice(0, 2);
-const releaseNames = [...runtimeFiles, ...shaderFiles];
+const releaseNames = [...runtimeFiles, ...shaderFiles, ...makoFiles];
 
 export function bundlesShaders(release) {
   return shaderFiles.every(name => release?.files.some(file => file.name === name));
@@ -28,7 +28,7 @@ export async function loadRelease(fetchFile = fetch) {
         file.size > (file.gzip ? 256 : 128) * 1024 ** 2 ||
         typeof file.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(file.sha256)) ||
       new Set(files.map(file => file.name)).size !== files.length ||
-      !requiredRuntime.every(name => files.some(file => file.name === name))) {
+      !(release.version === 'v1.3' ? releaseNames : requiredRuntime).every(name => files.some(file => file.name === name))) {
     throw new Error('The FNV-NX release manifest is invalid.');
   }
   return release;

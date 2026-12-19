@@ -7,8 +7,9 @@ import { editions, titleId, updateFiles } from './editions.js';
 const root = 'switch/fnv-nx';
 const gib = 1024 ** 3;
 const requiredPort = ['fnv.nro', 'fnv.toml', 'deko3d_glsl.bin'];
-const knownPort = [...requiredPort, 'deko3d_shaders.bin', 'deko3d_shaders.bin.idx', 'pipeline_list.bin', 'cache/startup_reads.bin'];
-const cacheTag = 'uam110-sw8-bnx4\0';
+export const makoFiles = ['mako-fg/mixture.f32', 'mako-fg/motion.dksh', 'mako-fg/transport-v2.dksh'];
+const knownPort = [...makoFiles, ...requiredPort, 'deko3d_shaders.bin', 'deko3d_shaders.bin.idx', 'pipeline_list.bin', 'cache/startup_reads.bin'];
+const cacheTags = ['uam110-sw8-bnx4\0', 'uam110-sw8-bnx7\0'];
 const ascii = (bytes) => String.fromCharCode(...bytes);
 const viewOf = (bytes) => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 const localizedFiles = new Map([
@@ -183,7 +184,7 @@ async function checkCachePair(cache, index) {
   if (header.length !== 24 || idx.length !== 80 || ascii(header.subarray(0, 4)) !== 'BDKC' ||
       ascii(idx.subarray(0, 4)) !== 'BDKI' || viewOf(header).getUint32(4, true) !== 1 ||
       viewOf(idx).getUint32(4, true) !== 1 ||
-      ascii(header.subarray(8)) !== cacheTag || ascii(idx.subarray(8, 24)) !== cacheTag) throw mismatch();
+      !cacheTags.includes(ascii(header.subarray(8))) || ascii(idx.subarray(8, 24)) !== ascii(header.subarray(8))) throw mismatch();
   const view = viewOf(idx);
   const length = view.getBigUint64(24, true);
   const count = view.getBigUint64(32, true);
@@ -268,6 +269,10 @@ export async function makePlan({ game, update, port, dlc = [], manifest, onEditi
   const index = runtime.get('deko3d_shaders.bin.idx');
   if (Boolean(dksh) !== Boolean(index)) throw new Error('Select the DKSH cache together with its matching index.');
   if (dksh) await checkCachePair(dksh, index);
+  if (makoFiles.some(name => runtime.has(name)) ||
+      (dksh && ascii(await dksh.read(8, 16)) === 'uam110-sw8-bnx7\0')) {
+    for (const name of makoFiles) required(runtime, name, 'Port folder');
+  }
 
   const entries = [];
   const vfs = new VfsIndex();

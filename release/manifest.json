@@ -7,7 +7,7 @@
     "78FF7252",
     "28D1E279"
   ],
-  "version": "v1.2",
+  "version": "v1.3",
   "files": [
     {
       "name": "cache/startup_reads.bin",
@@ -16,29 +16,43 @@
     },
     {
       "name": "deko3d_glsl.bin",
-      "size": 1069623,
-      "sha256": "cfd6d89074f63ea4cef903dacae5f01b3b4ac9ee343da8702e973385819312d2"
+      "size": 1224688,
+      "sha256": "0ca15b7ee99ab0bc6bb7e833065f7ecf4fbacc951a27002ff3698012d60cceb5"
     },
     {
       "name": "deko3d_shaders.bin",
-      "size": 192872060,
-      "sha256": "3b4123a5cf9e4b74a89e2be7dc81596a9a6df459729989fd6dac9110be2a9e30",
-      "gzip": true
+      "size": 5636780,
+      "sha256": "b0fd39b2dd3f254bfb2138c084f9543147b7814c06dbac47e7250411a2939214"
     },
     {
       "name": "deko3d_shaders.bin.idx",
-      "size": 131968,
-      "sha256": "f1995dc595798a26d6daf5c59b6c65d2b89bdba104783bd97039bcbee55079be"
+      "size": 18368,
+      "sha256": "09dc23b3f14c9a6bc3206e99c63be8ccb0c8d64c1755ce5806a5a3c5b39b8b8e"
     },
     {
       "name": "fnv.nro",
-      "size": 99892344,
-      "sha256": "2133fbb67b839e397451b396a8491368bcfea190362d39aef0928553f6c6c8a8"
+      "size": 102919288,
+      "sha256": "051346f0a135695766e8fb88784ec14129267d3ff15f4366c3485b3467e787bc"
     },
     {
       "name": "fnv.toml",
-      "size": 5031,
-      "sha256": "fd591b114d252e280017ba6158e8197593595279ec80a430c3746a69de52ba63"
+      "size": 6467,
+      "sha256": "107d8d9b53fd6241d736bea9dfb3954317b32813821340bb963b24961a92bb33"
+    },
+    {
+      "name": "mako-fg/mixture.f32",
+      "size": 844,
+      "sha256": "8a60bda39bdaf8917cf43ca08d96d09e2080365c7b94ad7ede01fd54717e19dd"
+    },
+    {
+      "name": "mako-fg/motion.dksh",
+      "size": 6400,
+      "sha256": "03b7d02d6dfa92970feb71606240ae2b2622b40dd3d43e34fde06f8d29091336"
+    },
+    {
+      "name": "mako-fg/transport-v2.dksh",
+      "size": 16640,
+      "sha256": "a2fedaf2fbab0d23b7ca88f5867719d4ab0f0aced2160044b227f8b9b6fa6f89"
     },
     {
       "name": "pipeline_list.bin",

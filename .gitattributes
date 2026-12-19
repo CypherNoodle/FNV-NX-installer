@@ -2,3 +2,4 @@
 /release/v1.0/fnv.toml -text
 /release/v1.1/fnv.toml -text
 /release/v1.2/fnv.toml -text
+/release/v1.3/** -text

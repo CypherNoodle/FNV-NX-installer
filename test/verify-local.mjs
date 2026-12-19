@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { open, readFile, readdir, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
-import { discFiles, makePlan, packageSize, titleUpdateFiles, writePackage } from '../install.js';
+import { makoFiles, discFiles, makePlan, packageSize, titleUpdateFiles, writePackage } from '../install.js';
 import { loadRelease, releaseFiles, shaderFiles } from '../release.js';
 
 async function localFile(full, path = basename(full)) {
@@ -59,6 +59,14 @@ if (otherTu) {
     new RegExp(`default\\.xexp does not match TU5 for Media ID ${detected.mediaId}`));
 }
 const paths = entries.map(file => file.path);
+if (port.some(file => makoFiles.includes(file.path))) {
+  for (const name of makoFiles) {
+    assert.equal(paths.filter(path => path === 'switch/fnv-nx/' + name).length, 1);
+    await assert.rejects(() => makePlan({
+      game, update, port: port.filter(file => file.path !== name), dlc, manifest,
+    }), /missing mako-fg/);
+  }
+}
 assert(paths.includes('switch/fnv-nx/game_root/default.xexp'));
 assert(paths.includes('switch/fnv-nx/update/Update.bsa'));
 assert(paths.includes('switch/fnv-nx/update/Update.esm'));

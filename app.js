@@ -1,5 +1,5 @@
-import { blobFile, directoryFiles, discFiles, makePlan, packageSize, titleUpdateFiles, writePackage } from './install.js';
-import { bundlesShaders, loadRelease, releaseFiles, shaderFiles } from './release.js';
+import { blobFile, directoryFiles, discFiles, makePlan, packageSize, titleUpdateFiles, writePackage } from './install.js?v=1.3';
+import { bundlesShaders, loadRelease, releaseFiles, shaderFiles } from './release.js?v=1.3';
 import { editions } from './editions.js';
 
 const el = (id) => document.getElementById(id);
@@ -52,7 +52,7 @@ loadRelease().then(current => {
     const version = encodeURIComponent(release.version);
     download.href = `https://github.com/CypherNoodle/FNV-NX/releases/download/${version}/FNV-NX-${version}-installer-runtime.zip`;
     download.textContent = `Download the complete ${release.version} Switch build`;
-    el('port-instructions').textContent = `The installer downloads FNV-NX ${release.version} and its optimized shader cache. You can also select an extracted build folder.`;
+    el('port-instructions').textContent = `The installer downloads FNV-NX ${release.version}, including the optimized shader cache and MAKO FG files. You can also select an extracted build folder.`;
     if (selected.port) el('clear-port').hidden = false;
     else el('port-selection').textContent = 'Automatic release download';
     return;
